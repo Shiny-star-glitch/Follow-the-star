@@ -153,7 +153,7 @@ function postcard(c, st) {
       for (const [an, n] of [[-.2, 24], [.35, 23], [.95, 18], [1.57, 13], [2.2, 18], [2.8, 23], [3.35, 24], [-.75, 17], [3.9, 17]]) for (let k = 0; k < 2; k++) for (let i = 1; i < n; i++) { const X = a + Math.cos(an) * i, Y = b - Math.sin(an) * i * .8 + i * i * .032, s = Math.max(1, 5 * Math.sin(i / n * 2.6)); if (k == 0) P(X - 1, Y - 2, 3, s + 3, '#0d3a22'); else { P(X, Y - 1, 1, 2, '#7ac850'); P(X, Y + 1, 1, s, i % 3 ? '#2f8a3a' : '#1f6a30'); } } P(a - 3, b, 3, 3, '#6a4020'); P(a + 1, b + 1, 3, 3, '#7a4a26'); } };
   const f = window.XG_POSTALES.S[postKey(c)]; let seed = 0; for (const x of c.k) seed = (seed * 31 + x.charCodeAt(0)) >>> 0;
   const nation = window.XG_POSTALES.C[c.cc]; if (f) f(p); else if (nation) nation(p, seed); else window.XG_POSTALES.generic(p, seed, cities.indexOf(c) < 900);
-  finish(g, keep, st.cold || p.snow);
+  p.sign = !f; finish(g, keep, st.cold || p.snow);
   g.globalCompositeOperation = 'source-atop'; if (st.night) { g.fillStyle = '#0b1440'; g.globalAlpha = .46; g.fillRect(0, 0, CW, CH); } else if (st.dusk) { g.fillStyle = '#5a2a6a'; g.globalAlpha = .26; g.fillRect(0, 0, CW, CH); }
   if (st.night || st.dusk) { g.globalAlpha = .09; for (const [n, m] of [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 4], [3, 2], [-3, 2]]) g.drawImage(lit, n, m); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.drawImage(lit, 0, 0); }
   L = { cv, p }; layers.set(id, L); return L;
@@ -166,6 +166,19 @@ function soil(kind, night, dusk) {
     for (let j = y + 3; j < 40; j++) { const n = hash(x, j + 300), low = j > m; if (kind == 'grass') { if (n > .93) { P(x, j, 1, 2, low ? a : l); if (n > .97) P(x + 1, j + 1, 1, 1, k); } else if (n < .06) P(x, j, 1, 1, k); } else if (n > .965) P(x, j, 2, 1, l); else if (n < .025) P(x, j, 3, 1, low ? k : b); } }
   for (let i = 0; i < 9; i++) { const x = 40 + i * 53 % 210, y = 14 + i * 7 % 21; if (kind == 'grass') { P(x, y, 1, 3, k); P(x - 1, y - 1, 3, 1, ['#ffd25e', '#ff8fb0', '#ffffff'][i % 3]); P(x, y - 2, 1, 3, ['#ffd25e', '#ff8fb0', '#ffffff'][i % 3]); P(x, y - 1, 1, 1, '#e08a2a'); } else if (i < 5) { P(x - 1, y - 1, 7, 5, INK); P(x, y, 5, 3, '#77809a'); P(x, y - (kind == 'snow' ? 1 : 0), 4, 1, kind == 'snow' ? '#fff' : '#a8b0c4'); P(x + 3, y + 2, 2, 1, '#4c546c'); } }
   if (night || dusk) { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = night ? .5 : .24; P(0, 0, CW, 40, night ? '#0b1440' : '#5a2a6a'); } grounds.set(key, c); return c;
+}
+/* letrero con el nombre, para las ciudades que no tienen una postal propia */
+const signs = new Map();
+function signBoard(name, cold) {
+  const key = name + cold; let o = signs.get(key); if (o) return o; const k = name.length > 12 ? 1 : 2, fs = 8 * k, m = mk(name.length * fs + fs, 28), a = m.getContext('2d', { willReadFrequently: true });
+  a.font = `${fs}px "Press Start 2P", monospace`; a.textBaseline = 'alphabetic'; a.fillText(name, 2, 23); const w = Math.min(204, Math.ceil(a.measureText(name).width) + 14), h = k > 1 ? 27 : 19, d = a.getImageData(0, 0, m.width, 28).data;
+  const cv = mk(w + 2, h + 10), lit = mk(w + 2, h + 10), g = cv.getContext('2d'), q = lit.getContext('2d'), R = (x, y, b, c, f) => { g.fillStyle = f; g.fillRect(x, y, b, c); };
+  for (const x of [10, w - 14]) { R(x - 1, h - 1, 7, 10, INK); R(x, h, 5, 8, '#6a3f22'); R(x, h, 1, 8, '#a87040'); }
+  R(0, 1, w + 2, h, INK); R(1, 0, w, h + 2, INK); R(1, 1, w, h, '#7a4626'); for (let y = 1; y < h; y++) for (let x = 1; x <= w; x++) { const n = hash((x + y * 40) >> 3, y); if (y % 6 == 0) R(x, y, 1, 1, '#4e2a17'); else if (n > .82) R(x, y, 1, 1, '#93592f'); else if (n < .12) R(x, y, 1, 1, '#633720'); } R(1, 1, w, 1, '#c48a50'); R(1, h, w, 1, '#4e2a17'); for (const [x, y] of [[3, 3], [w - 3, 3], [3, h - 3], [w - 3, h - 3]]) R(x, y, 2, 2, '#ffd25e');
+  if (cold) for (let x = 1; x <= w; x++) { const n = 2 + hash(x >> 1, 4) * 3 | 0; R(x, 0, 1, n, '#f1f6ff'); R(x, n, 1, 1, '#a9bcdd'); }
+  const C = ['#ff6a5e', '#ffd25e', '#7ce08a', '#6fd0ff', '#ff9ad6'], on = (x, y) => x >= 0 && y >= 0 && x < m.width && y < 28 && d[(y * m.width + x) * 4 + 3] > 127, dy = (h > 20 ? 23 : 14) - 23, dx = 7;
+  for (const z of [1, 0]) for (let y = 0; y < 28; y++) for (let x = 0; x < w - 8; x++) if (on(x, y)) { const X = x + dx - 2 + 1, Y = y + dy; if (z) R(X - 1, Y - 1, 3, k > 1 ? 4 : 3, INK); else { const f = C[Math.floor((x - 2) / fs) % 5]; R(X, Y, 1, 1, f); q.fillStyle = f; q.fillRect(X, Y, 1, 1); } }
+  o = { cv, lit }; if (document.fonts.check('8px "Press Start 2P"')) { if (signs.size > 12) signs.clear(); signs.set(key, o); } return o;
 }
 function scene(cv, c, w, now) {
   if (cv.width != CW) { cv.width = CW; cv.height = CH; }
@@ -192,6 +205,7 @@ function scene(cv, c, w, now) {
     g.drawImage(soil(cold || p.snow ? 'snow' : p.sand ? 'sand' : 'grass', night, dusk), 0, gy - 3);
   }
   if (p.lamps) p.lamps.forEach(([a, b, dry], n) => { const x = rd(a * 2), y = rd(b * 2); if (day) { R(x - 2, y - 1, 5, 4, INK); R(x - 1, y, 3, 2, '#f4f0e4'); return; } g.globalAlpha = .1; disc(x, y, 13, '#ffb04a'); g.globalAlpha = .18; disc(x, y, 8, '#ffb04a'); g.globalAlpha = .4; disc(x, y, 4, '#ffc870'); g.globalAlpha = 1; R(x - 2, y, 5, 1, '#ffd08a'); R(x, y - 2, 1, 5, '#ffd08a'); R(x - 1, y - 1, 3, 3, '#fff6dc'); if (p.sea && !dry) for (let j = 0; j < 28; j++) { const o = Math.sin(j * 1.3 + fr * .7 + n) * 3, k = n > 3 ? 3 : 8 - j % 5; g.globalAlpha = (1 - j / 32) * (n > 3 ? .45 : .8); R(x - k / 2 + o, gy + 4 + j, k, 1, j % 2 ? '#ff9a3a' : '#ffc46a'); } g.globalAlpha = 1; });
+  if (p.sign) { const { cv: b, lit } = signBoard(nm(c).toUpperCase(), cold || p.snow), x = 148 - (b.width >> 1), y = 188 - b.height; g.drawImage(b, x, y); if (!day) { g.save(); g.globalAlpha = night ? .5 : .24; g.globalCompositeOperation = 'multiply'; g.drawImage(b, x, y); g.restore(); g.globalAlpha = .12; for (const [i, j] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) g.drawImage(lit, x + i, y + j); g.globalAlpha = 1; g.drawImage(lit, x, y); } }
   /* arbolito con luces: es Navidad en todas partes */
   const t = firSprite(48, 1, cold || p.snow ? .5 : 0), tx = p.tree || 20, ty = 187; g.globalAlpha = .3; R(tx - 14, ty - 1, 29, 2, INK); g.globalAlpha = 1; g.drawImage(t, tx - (t.width >> 1), ty - t.height + 1); if (!day) { g.globalAlpha = .1; disc(tx, ty - 24, 24, '#ffd98a'); g.globalAlpha = 1; }
   for (let i = 0; i < 26; i++) { const v = (i % 13 + 1) / 14, y = ty - 45 + v * 38, h = v * 13, x = tx + Math.sin(i * 2.4) * h; R(x, y, i % 5 ? 1 : 2, i % 5 ? 1 : 2, ['#ff4d4d', '#ffd35e', '#5ee0ff', '#ff8fe0', '#8dff7a'][(i + fr) % 5]); }
