@@ -50,7 +50,7 @@ const T = () => TXT[opts.lang == 'en' ? 'en' : 'es'], $ = s => root.querySelecto
 const script = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = base + f; s.onload = ok; s.onerror = no; document.head.append(s); });
 async function load() {
   if (cities) return;
-  await Promise.all([window.XG_CITIES || script('cielo-ciudades.js'), window.XG_POSTALES || script('cielo-postales.js'), window.XG_WX || script('cielo-clima.js').catch(() => {})]);
+  await Promise.all([window.XG_CITIES || script('cielo-ciudades.js?v=382d0ae6'), window.XG_POSTALES || script('cielo-postales.js?v=f4e22a8e'), window.XG_WX || script('cielo-clima.js?v=c90f5ded').catch(() => {})]);
   const D = window.XG_CITIES;
   cities = D.c.split('\n').map(r => { const f = r.split('|'); return { n: f[0], es: f[1], cc: f[2], pr: f[3], tz: D.tz[f[4]], lat: +f[5], lng: +f[6], k: fold(f[0]), ke: fold(f[1]) }; });
   if (window.XG_WX) wxp = window.XG_WX.p.split(';').map(x => x.split(',').map(Number));
