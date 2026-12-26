@@ -1525,7 +1525,7 @@ function tick(){const ac=snd.ac;if(ac.state!='running')return;const now=ac.curre
   if(sc==2){if(every('tw',6,10))fx.twinkle(now+.02,.6);if(every('owl',11,17))fx.owl(now+.05,.4)}
   if(sc==3&&every('bl',3.5,6.5))fx.bells(now+.02,.8,4+(Math.random()*3|0));
   if(sc==4&&every('bl',7,11))fx.bells(now+.02,.35,4);
-  if(sc==5){for(let i=0;i<3;i++)if(Math.random()<.17)fx.pop(now+Math.random()*.07,(.03+Math.random()**3*.2)*duck);trainSound(now,duck);if(every('wh',9,16))fx.whistle(now+.05);if(snd.auto&&!tr&&scene==5&&!gameOn&&st>.6){snd.auto=false;if(!snd.on)musicPlay(snd.song,snd.pos)}}
+  if(sc==5){for(let i=0;i<3;i++)if(Math.random()<.17)fx.pop(now+Math.random()*.07,(.03+Math.random()**3*.2)*duck);if(gameOn)snd.next.wh=null;/* the train is silent while a gift is open */else{trainSound(now,duck);if(every('wh',9,16))fx.whistle(now+.05)}if(snd.auto&&!tr&&scene==5&&!gameOn&&st>.6){snd.auto=false;if(!snd.on)musicPlay(snd.song,snd.pos)}}
   if(snd.on)musicFeed();themeFeed(sc)}
 /* one crunch each time a foot lands: same clock as the walking drawing, silent when the traveler stands still */
 const WALK={1:[6,2.7],2:[5,3]},foot=n=>{const w=WALK[n];return st<w[1]?((st*w[0])|0)%2:0};
