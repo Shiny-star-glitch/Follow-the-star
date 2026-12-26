@@ -13,7 +13,7 @@ Los archivos `.js` deben quedar en la misma carpeta que `index.html`. No hace fa
 
 - **Tocadiscos:** siete canciones navideñas de dominio público, cada una con su escena.
 - **Bola de nieve:** se agita con el botón o tocándola.
-- **Regalos que brillan:** "Papá Noel y los arbolitos", "Gatos al ataque", "Tu cielo y el mío" y "Bingo navideño", que se juega con amigos usando un código de sala.
+- **Regalos que brillan:** "Papá Noel y los arbolitos", "Gatos al ataque", "Tu cielo y el mío", "Bingo navideño", que se juega con amigos usando un código de sala, y "El buzón de Navidad", para escribir postales y descargarlas como imagen.
 
 ## Archivos
 
@@ -22,6 +22,7 @@ Los archivos `.js` deben quedar en la misma carpeta que `index.html`. No hace fa
 | `index.html` | El viaje, la cabaña, la música |
 | `minijuegos.js` | "Papá Noel y los arbolitos" y "Gatos al ataque" |
 | `bingo.js` | "Bingo navideño" (usa dibujos de `minijuegos.js`) |
+| `buzon.js` | "El buzón de Navidad" (usa dibujos de los otros minijuegos) |
 | `cielo.js` | "Tu cielo y el mío" |
 | `cielo-postales.js` | Las postales de las ciudades |
 | `cielo-ciudades.js` | Lista de ciudades y zonas horarias |
@@ -30,7 +31,7 @@ Los archivos `.js` deben quedar en la misma carpeta que `index.html`. No hace fa
 
 ## Privacidad
 
-El nombre y las preferencias se guardan solo en el navegador de quien juega. La ciudad que se escribe en "Tu cielo y el mío" no se guarda ni se envía.
+El nombre y las preferencias se guardan solo en el navegador de quien juega. La ciudad que se escribe en "Tu cielo y el mío" no se guarda ni se envía. Las postales de "El buzón de Navidad" tampoco.
 
 ## Créditos
 

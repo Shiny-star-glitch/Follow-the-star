@@ -141,6 +141,7 @@ h1{position:absolute;left:0;right:0;top:38%;margin:0;padding:0 16px;font:clamp(2
 <script src="minijuegos.js"></script>
 <script src="bingo.js"></script>
 <script src="cielo.js"></script>
+<script src="buzon.js"></script>
 <script>
 {
 const TXT={
@@ -171,8 +172,8 @@ let lang=(navigator.language||'en').toLowerCase().startsWith('es')?'es':'en',nam
 let scene=0,st=0,T=0,tr=null,knockAt=null,typing=null,fullText='';
 let gameOn=false;
 /* what each gift opens, left to right; null is still wrapped */
-const PLAY=['trees','cats','sky','bingo',null];
-const playName=g=>g=='bingo'?window.XmasBingo?.title(lang):g=='sky'?window.XmasSky?.title(lang):g&&window.XmasGames?.names(lang)[g];
+const PLAY=['trees','cats','sky','bingo','mail'];
+const playName=g=>g=='mail'?window.XmasMail?.title(lang):g=='bingo'?window.XmasBingo?.title(lang):g=='sky'?window.XmasSky?.title(lang):g&&window.XmasGames?.names(lang)[g];
 
 const hit={globe:[0,0,1,1],disc:[0,0,1,1],mail:[0,0,1,1],door:[0,0,1,1],gifts:[]};
 
@@ -1353,7 +1354,7 @@ $('disc').addEventListener('click',openPlayer);
 function openGift(i){if(busy()||gameOn)return;const g=PLAY[i];sfx('gift');if(!playName(g))return toast(tx('gift'));
   const was=snd.on,pos=snd.pos;if(was){musicStop();snd.pos=pos}$('toast').hidden=true;gameOn=true;
   const onClose=()=>{gameOn=false;last=performance.now();if(was&&scene==5)musicPlay(snd.song,pos)};
-  if(g=='sky')XmasSky.open({lang,name,host:'Deni',home:'Necochea, AR',onClose});else if(g=='bingo')XmasBingo.open({lang,name,mute:snd.mute,link:'https://shiny-star-glitch.github.io/Follow-the-star/',onClose});else XmasGames.open(g,{lang,name,mute:snd.mute,onClose})}
+  if(g=='sky')XmasSky.open({lang,name,host:'Deni',home:'Necochea, AR',onClose});else if(g=='mail')XmasMail.open({lang,name,mute:snd.mute,onClose});else if(g=='bingo')XmasBingo.open({lang,name,mute:snd.mute,link:'https://shiny-star-glitch.github.io/Follow-the-star/',onClose});else XmasGames.open(g,{lang,name,mute:snd.mute,onClose})}
 PLAY.forEach((g,i)=>$('gift'+i).addEventListener('click',()=>openGift(i)));$('ball').addEventListener('click',openGlobe);
 $('back').addEventListener('click',back);
 $('restart').addEventListener('click',()=>{if(!busy())go(0,'stripes')});
