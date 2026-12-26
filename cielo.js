@@ -1,5 +1,5 @@
 /* Regalo "Tu cielo y el mío": compara hora y temperatura con las de quien regala.
-   Uso:  XmasSky.open({lang:'es'|'en', name:'...', host:'Den', home:'Ciudad, XX', onClose(){}})
+   Uso:  XmasSky.open({lang:'es'|'en', name:'...', host:'Deni', home:'Ciudad, XX', onClose(){}})
    home es "nombre de la ciudad, código de país" (por ejemplo 'Bogota, CO').
    Privacidad: la ciudad escrita se busca en las listas que ya vienen con la página.
    Este módulo no guarda la ciudad ni la envía a ningún sitio. */
@@ -262,7 +262,7 @@ async function save(b) {
 }
 function labels() { const t = T(); $('h2').textContent = t.title; root.setAttribute('aria-label', t.title); $('header button').setAttribute('aria-label', t.exit); }
 async function open(o = {}) {
-  if (root) close(true); opts = { lang: 'es', host: 'Den', name: '', ...o }; prev = document.activeElement; home = null;
+  if (root) close(true); opts = { lang: 'es', host: 'Deni', name: '', ...o }; prev = document.activeElement; home = null;
   if (!document.getElementById('xs-css')) { const s = document.createElement('style'); s.id = 'xs-css'; s.textContent = CSS; document.head.append(s); }
   root = document.createElement('div'); root.id = 'xs'; root.tabIndex = -1; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true');
   root.innerHTML = '<header><h2></h2><button class="g" type="button">X</button></header><div id="xs-b"><p role="status"></p></div>';

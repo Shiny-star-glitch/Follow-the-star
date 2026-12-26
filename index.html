@@ -1353,7 +1353,7 @@ $('disc').addEventListener('click',openPlayer);
 function openGift(i){if(busy()||gameOn)return;const g=PLAY[i];sfx('gift');if(!playName(g))return toast(tx('gift'));
   const was=snd.on,pos=snd.pos;if(was){musicStop();snd.pos=pos}$('toast').hidden=true;gameOn=true;
   const onClose=()=>{gameOn=false;last=performance.now();if(was&&scene==5)musicPlay(snd.song,pos)};
-  if(g=='sky')XmasSky.open({lang,name,host:'Den',home:'Necochea, AR',onClose});else if(g=='bingo')XmasBingo.open({lang,name,mute:snd.mute,link:'https://shiny-star-glitch.github.io/Follow-the-star/',onClose});else XmasGames.open(g,{lang,name,mute:snd.mute,onClose})}
+  if(g=='sky')XmasSky.open({lang,name,host:'Deni',home:'Necochea, AR',onClose});else if(g=='bingo')XmasBingo.open({lang,name,mute:snd.mute,link:'https://shiny-star-glitch.github.io/Follow-the-star/',onClose});else XmasGames.open(g,{lang,name,mute:snd.mute,onClose})}
 PLAY.forEach((g,i)=>$('gift'+i).addEventListener('click',()=>openGift(i)));$('ball').addEventListener('click',openGlobe);
 $('back').addEventListener('click',back);
 $('restart').addEventListener('click',()=>{if(!busy())go(0,'stripes')});
