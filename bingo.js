@@ -10,7 +10,7 @@ const TXT = {
   es: {
     title: 'Bingo navideño', exit: 'Volver', close: 'Cerrar', sound: 'Sonido',
     story: 'Papá Noel saca dibujos de su bolsa. Marcá los que estén en tu cartón y completalo antes que tus amigos.',
-    how: ['Tocá un dibujo de tu cartón cuando Papá Noel lo saque.', 'Si un gato se sienta en tu cartón, tocalo para espantarlo. El atigrado necesita dos toques.', 'Si no lo espantás antes del próximo dibujo, se lleva tu ficha.'],
+    how: ['Tocá un dibujo de tu cartón cuando Papá Noel lo saque.', 'Si un gato se sienta en tu cartón, tocalo para espantarlo. El gris necesita dos toques.', 'Si no lo espantás antes del próximo dibujo, se lleva tu ficha.'],
     make: 'Crear una sala', join: 'Entrar con un código', solo: 'Jugar sin amigos', back: 'Atrás',
     when: '¿Cuándo empiezan?', mins: 'En {n} minutos', pick: 'Elegir día y hora', create: 'Crear sala', past: 'Elegí una hora que todavía no haya pasado.', far: 'Elegí una fecha dentro del próximo año.',
     code: 'Código de sala', enter: 'Entrar', bad: 'Ese código no existe. Revisá las letras y los números.', over: 'Esa sala ya terminó. Creá una nueva para seguir jugando.',
@@ -25,7 +25,7 @@ const TXT = {
   en: {
     title: 'Christmas bingo', exit: 'Go back', close: 'Close', sound: 'Sound',
     story: 'Santa pulls pictures out of his sack. Mark the ones on your card and fill it before your friends do.',
-    how: ['Tap a picture on your card once Santa has drawn it.', 'If a cat sits on your card, tap it to shoo it. The tabby takes two taps.', 'If you do not shoo it before the next picture, it takes your token.'],
+    how: ['Tap a picture on your card once Santa has drawn it.', 'If a cat sits on your card, tap it to shoo it. The gray one takes two taps.', 'If you do not shoo it before the next picture, it takes your token.'],
     make: 'Create a room', join: 'Join with a code', solo: 'Play without friends', back: 'Back',
     when: 'When do you start?', mins: 'In {n} minutes', pick: 'Pick a day and time', create: 'Create room', past: 'Pick a time that has not passed yet.', far: 'Pick a date within the next year.',
     code: 'Room code', enter: 'Join', bad: 'That code does not exist. Check the letters and numbers.', over: 'That room has ended. Create a new one to keep playing.',
@@ -65,11 +65,11 @@ const DRAW = {
   mate: () => { line([[17, 13], [24, 3]], 2, '#aab3c8'); line([[17, 12], [23.5, 3]], 1, '#f1f6ff'); line([[24, 3], [28, 2]], 2, '#ffd25e'); R(27, 2, 2, 1, '#fff2b0'); el(15, 21, 11, 10, (a, b, x, y) => { const v = a * .6 + b * .7, n = hash(x >> 1, y); return v < -.55 ? '#d08a4e' : v > .55 ? '#4e2616' : n > .86 ? '#a8622f' : n < .1 ? '#6a341c' : '#8a4826'; }); for (let i = -9; i <= 9; i++) { const y = 21 + Math.abs(i % 6 - (i < 0 ? -3 : 3)) - 1; R(15 + i, y, 1, 1, '#f0c080'); R(15 + i, y + 3, 1, 1, '#d8a066'); } el(15, 13, 8.6, 3.6, '#7f8aa6'); el(15, 12.4, 8.6, 3.2, '#dfe6f4'); el(15, 12.4, 6.8, 2.2, (a, b, x, y) => hash(x, y) > .7 ? '#a8d45a' : hash(x, y) < .25 ? '#3f7a2a' : '#6aa63a'); R(8, 14, 3, 1, '#ffffff'); R(16, 11, 2, 2, '#c4ccdc'); R(11, 30, 9, 1, '#4e2616'); },
   hogar: () => { for (let y = 5; y < 30; y++) for (let x = 3; x < 29; x++) { const r = y >> 2, m = y % 4 == 0 || (x + (r % 2) * 3) % 7 == 0; R(x, y, 1, 1, m ? '#4a3a46' : hash((x + (r % 2) * 3) / 7 | 0, r) > .5 ? '#a8503c' : '#c0644a'); } wood(1, 3, 30, 4, ['#a06a3e', '#74482a', '#c89058'], 2); el(16, 19, 8.4, 8, '#1a0c10'); R(8, 19, 17, 11, '#1a0c10'); for (const [x, h, c] of [[11, 7, '#ff6a1e'], [16, 12, '#ff6a1e'], [20, 8, '#ff6a1e'], [13, 6, '#ffb42a'], [17, 8, '#ffb42a'], [16, 4, '#fff2b0']]) for (let j = 0; j < h; j++) { const w = Math.sin(j / h * 2.4) * 2.8; R(x - w, 27 - h + j, w * 2 + 1, 1, c); } line([[10, 27], [22, 28]], 2, '#6b3a22'); line([[10, 28], [22, 27]], 2, '#8a4a28'); R(2, 29, 28, 2, '#8a93a8'); el(9, 9, 2, 3, '#d8342c'); el(23, 9, 2, 3, '#2f9a5a'); }
 };
-const [GRANDE, GRANDEMAD] = A.TIGRES;
+const [GRIS, GRISMAD] = A.MISHI;
 const ITEMS = [
   ['bola', A.HANG[0], 'La bolita roja', 'The red ornament'], ['bolad', A.HANG[1], 'La bolita dorada', 'The gold ornament'], ['baston', A.HANG[2], 'El bastón de caramelo', 'The candy cane'],
   ['galleta', A.HANG[3], 'La galleta de jengibre', 'The gingerbread cookie'], ['campana', A.HANG[4], 'La campana', 'The bell'], ['noel', A.HANG[5], 'Papá Noel', 'Santa Claus'],
-  ['mate', 0, 'El mate', 'The mate'], ['negro', A.KITTY[0].head, 'El gato negro', 'The black cat'], ['naranja', A.KITTY[1].head, 'El gato naranja', 'The orange cat'], ['gris', A.TIGRES[2], 'El gato atigrado', 'The tabby cat'],
+  ['mate', 0, 'El mate', 'The mate'], ['negro', A.KITTY[0].head, 'El gato negro', 'The black cat'], ['naranja', A.KITTY[1].head, 'El gato naranja', 'The orange cat'], ['gris', A.KITTY[2].sit, 'El gato gris', 'The gray cat'],
   ['estrella', A.TOP, 'La estrella', 'The star'], ['reno', 0, 'El reno', 'The reindeer'], ['arbol', 0, 'El arbolito', 'The Christmas tree'], ['regalo', 0, 'El regalo', 'The present'], ['globo', 0, 'La bola de nieve', 'The snow globe'],
   ['media', 0, 'La media', 'The stocking'], ['vela', 0, 'La vela', 'The candle'], ['muneco', 0, 'El muñeco de nieve', 'The snowman'], ['chocolate', 0, 'El chocolate caliente', 'The hot chocolate'], ['corona', 0, 'La corona navideña', 'The wreath'],
   ['reloj', 0, 'El reloj', 'The clock'], ['farol', 0, 'El farol', 'The lantern'], ['guante', 0, 'El guante', 'The mitten'], ['copo', 0, 'El copo de nieve', 'The snowflake'], ['acebo', 0, 'El acebo', 'The holly'],
@@ -77,8 +77,8 @@ const ITEMS = [
 ].map(([k, s, es, en]) => ({ k, s: s || art(DRAW[k]), es, en }));
 /* recorta los bordes vacíos para que todos los dibujos llenen la casilla */
 const trim = s => { const w = s.width, h = s.height, d = s.getContext('2d').getImageData(0, 0, w, h).data; let a = w, b = h, c = 0, e = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); e = Math.max(e, y); } return on(canvas(c - a + 1, e - b + 1), () => put(s, -a, -b)); };
-for (const i of ITEMS) { i.s = trim(i.s); i.url = (i.k == 'gris' ? trim(GRANDE) : i.s).toDataURL(); } /* en la escena, que es chica, va la versión chica del gato atigrado */
-const CATS = A.KITTY.map((k, i) => ({ sit: trim(i == 2 ? GRANDE : k.sit).toDataURL(), mad: trim(i == 2 ? GRANDEMAD : k.sit).toDataURL() }));
+for (const i of ITEMS) { i.s = trim(i.s); i.url = (i.k == 'gris' ? trim(GRIS) : i.s).toDataURL(); } /* en la escena, que es chica, va la versión simple del gato gris */
+const CATS = A.KITTY.map((k, i) => ({ sit: trim(i == 2 ? GRIS : k.sit).toDataURL(), mad: trim(i == 2 ? GRISMAD : k.sit).toDataURL() }));
 const TOKEN = on(canvas(32, 32), () => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const r = Math.hypot(x - 15.5, y - 15.5), v = (x - 15.5) * .6 + (y - 15.5) * .8; if (r < 16 && r > 11) R(x, y, 1, 1, r > 15 || r < 12 ? INK : v < -9 ? '#ff9a80' : v > 8 ? '#97182a' : '#e2382c'); } }).toDataURL();
 
 /* ---------- salas: el código es la hora de inicio (en minutos) más un número al azar ---------- */
