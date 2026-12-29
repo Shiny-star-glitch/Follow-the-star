@@ -10,14 +10,14 @@ const TXT = {
     note: 'Se guardan en este dispositivo. Los de tus amigos aparecen cuando juegan juntos en una sala del bingo.',
     how: { trees: 'Gana el puntaje más alto', cats: 'Gana el tiempo más corto', bingo: 'Gana quien junta más empanadas' },
     w: 'Empanada de Oro', l: 'Mate de Plata', a: 'Alfajor de Bronce', wT: 'Primer cartón lleno', lT: 'Primera línea', aT: 'Más gatos espantados', best: 'Mejor tiempo',
-    share: 'Compartir', save: 'Descargar imagen', shareT: 'Tu imagen está lista', saved: '¡Listo! Buscala en tus descargas.', no: 'Acá no se puede descargar. Mantené apretada la imagen, o hacé clic derecho, para guardarla.', alt: 'Imagen con tu puntaje', file: 'mi-puntaje', me: '¿Me ganás?', pts: 'puntos', time: 'tiempo'
+    share: 'Compartir', save: 'Descargar imagen', saved: '¡Listo! Buscala en tus descargas.', no: 'Acá no se puede descargar. Mantené apretada la imagen, o hacé clic derecho, para guardarla.', alt: 'Imagen con tu puntaje', file: 'mi-puntaje', me: '¿Me ganás?', pts: 'puntos', time: 'tiempo'
   },
   en: {
     title: 'High scores', trees: 'Santa', cats: 'Cats', bingo: 'Bingo', close: 'Close', back: 'Go back', none: 'No scores yet. Play a game!', you: 'You', nameL: 'Add your name to the list', nameB: 'Save',
     note: "Scores are kept on this device. Your friends' scores show up when you play together in a bingo room.",
     how: { trees: 'Highest score wins', cats: 'Shortest time wins', bingo: 'Most empanadas wins' },
     w: 'Golden Empanada', l: 'Silver Mate', a: 'Bronze Alfajor', wT: 'First full card', lT: 'First line', aT: 'Most cats shooed', best: 'Best time',
-    share: 'Share', save: 'Download image', shareT: 'Your picture is ready', saved: 'Done! Check your downloads.', no: 'Downloads are blocked here. Press and hold the image, or right-click it, to save it.', alt: 'Picture with your score', file: 'my-score', me: 'Can you beat me?', pts: 'points', time: 'time'
+    share: 'Share', save: 'Download image', saved: 'Done! Check your downloads.', no: 'Downloads are blocked here. Press and hold the image, or right-click it, to save it.', alt: 'Picture with your score', file: 'my-score', me: 'Can you beat me?', pts: 'points', time: 'time'
   }
 };
 const A = XmasGames.art, { on, canvas, outline, el, R, line, put, hash, rng, bigTree } = A, rr = Math.round, INK = '#0a0a16', KEY = 'xg-records', GAMES = ['trees', 'cats', 'bingo'];
@@ -148,8 +148,8 @@ ${cur == 'bingo' ? `<div class="k">${['w', 'l', 'a'].map(k => `<div><img alt="" 
 }
 /* o: {lang, game, name, head, big, unit, sub, t: trofeos ganados} */
 async function share(o) {
-  o = { ...o, lang: o.lang == 'en' ? 'en' : 'es', name: cleanName(o.name) }; const t = TXT[o.lang]; shell(o.lang, t.shareT); const me = box;
-  box.innerHTML = `<div class="b s"><h2>${esc(t.shareT)}</h2><img class="p" alt="${esc(t.alt)}"><div class="r"><button type="button" data-s hidden>${esc(t.share)}</button><button type="button" data-d>${esc(t.save)}</button><button type="button" class="g" data-x>${esc(t.back)}</button></div><p class="d" role="status"></p></div>`;
+  o = { ...o, lang: o.lang == 'en' ? 'en' : 'es', name: cleanName(o.name) }; const t = TXT[o.lang]; shell(o.lang, o.head); const me = box;
+  box.innerHTML = `<div class="b s"><img class="p" alt="${esc(t.alt)}"><div class="r"><button type="button" data-s hidden>${esc(t.share)}</button><button type="button" data-d>${esc(t.save)}</button><button type="button" class="g" data-x>${esc(t.back)}</button></div><p class="d" role="status"></p></div>`;
   const q = s => me.querySelector(s), say = s => q('[role=status]').textContent = s, fname = t.file + '.jpg', d = q('[data-d]'), s = q('[data-s]'); d.disabled = true; me.focus({ preventScroll: true });
   let b = null; try { b = await picture(o); } catch (e) {} if (box != me || !b) return; blob = b; const r = new FileReader(); r.onload = () => { if (box == me) q('.p').src = r.result; }; r.readAsDataURL(b); d.disabled = false;
   const file = new File([b], fname, { type: 'image/jpeg' }); let can = false; try { can = !(window.claude && window.claude.use) && !!navigator.canShare && navigator.canShare({ files: [file] }); } catch (e) {}
