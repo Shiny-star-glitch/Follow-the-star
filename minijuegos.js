@@ -12,13 +12,13 @@
 const TXT = {
   es: {
     start: 'Jugar', again: 'Otra vez', retry: 'Seguir desde acá', exit: 'Volver', close: 'Cerrar', sound: 'Sonido', paused: 'Pausa', resume: 'Continuar',
-    lives: 'Vidas', score: 'Puntos', best: 'Récord', wave: 'Ronda', tilt: 'Equilibrio', hung: 'Adornos',
+    records: 'Récords', share: 'Compartir', newBest: '¡Nuevo récord!', lives: 'Vidas', score: 'Puntos', best: 'Récord', wave: 'Ronda', tilt: 'Equilibrio', hung: 'Adornos',
     trees: {
       name: 'Papá Noel y los arbolitos',
       story: 'Unos arbolitos traviesos se robaron los regalos. ¡Recuperalos con la varita de Papá Noel!',
       how: ['Deslizá el dedo o mové el mouse para volar. Mantené apretado para disparar.', 'Con teclado: flechas y barra espaciadora.', 'Esquivá las bolitas y agarrá los regalos que caen: traen sorpresas. Los arbolitos nevados necesitan dos disparos.'],
-      waves: ['Ronda 1', 'Ronda 2', '¡Arbolitos nevados!', '¡El Gran Abeto!'], triple: '¡Disparo triple!', heart: '¡Una vida!', pts: '+50',
-      win: '¡Regalos a salvo{name}!', winT: 'Los arbolitos prometieron portarse bien.', lose: '¡Uy, qué porrazo!', loseT: 'Los renos ya se sacudieron la nieve. ¿Probamos de nuevo?'
+      waves: ['Ronda 1', 'Ronda 2', '¡Arbolitos nevados!', '¡Arbolitos en picada!', '¡El Gran Abeto!'], triple: '¡Disparo triple!', heart: '¡Una vida!', pts: '+50',
+      beat: '¡Le gané al Gran Abeto!', got: 'Llegué a la ronda {n} de {m}', win: '¡Regalos a salvo{name}!', winT: 'Los arbolitos prometieron portarse bien.', lose: '¡Uy, qué porrazo!', loseT: 'Los renos ya se sacudieron la nieve. ¿Probamos de nuevo?'
     },
     cats: {
       name: 'Gatos al ataque',
@@ -30,13 +30,13 @@ const TXT = {
   },
   en: {
     start: 'Play', again: 'Play again', retry: 'Continue from here', exit: 'Go back', close: 'Close', sound: 'Sound', paused: 'Paused', resume: 'Resume',
-    lives: 'Lives', score: 'Score', best: 'Best', wave: 'Round', tilt: 'Balance', hung: 'Ornaments',
+    records: 'High scores', share: 'Share', newBest: 'New record!', lives: 'Lives', score: 'Score', best: 'Best', wave: 'Round', tilt: 'Balance', hung: 'Ornaments',
     trees: {
       name: 'Santa vs. the little trees',
       story: "Some naughty little trees stole the presents. Win them back with Santa's wand!",
       how: ['Slide your finger or move the mouse to fly. Press and hold to shoot.', 'On a keyboard: arrow keys and space bar.', 'Dodge the ornaments and catch the falling gifts: they hold surprises. Snowy trees take two shots.'],
-      waves: ['Round 1', 'Round 2', 'Snowy trees!', 'The Great Fir!'], triple: 'Triple shot!', heart: 'Extra life!', pts: '+50',
-      win: 'Presents saved{name}!', winT: 'The little trees promised to behave.', lose: 'Ouch, what a bump!', loseT: 'The reindeer have shaken off the snow. Shall we try again?'
+      waves: ['Round 1', 'Round 2', 'Snowy trees!', 'Diving trees!', 'The Great Fir!'], triple: 'Triple shot!', heart: 'Extra life!', pts: '+50',
+      beat: 'I beat the Great Fir!', got: 'I made it to round {n} of {m}', win: 'Presents saved{name}!', winT: 'The little trees promised to behave.', lose: 'Ouch, what a bump!', loseT: 'The reindeer have shaken off the snow. Shall we try again?'
     },
     cats: {
       name: 'Cats on the attack',
@@ -313,9 +313,9 @@ function drawFx() {
    1. SANTA Y LOS ARBOLITOS
    ===================================================================== */
 function TreesGame(T, ui) {
-  let t = 0, x, tx, hp = 3, score = 0, wave = 0, foes = [], fx = 0, fy = 0, dir = 1, cols = 5, shots = [], bombs = [], gifts = [], cd = 0, fireT = 1.5, inv = 0, triple = 0, boss = null, gap = 0, over = 0, bg, held = false, keys = {}, vx = 0, trot = 0;
-  const BOSS = 3, LV = [0, 1, 1.2, 2], rows = () => wave == 0 || (wave == 2 && W > H) ? 4 : 5, rowH = () => clamp((py() * .74 - 8) / rows(), 15, 22), /* con pantalla baja las filas se juntan */ py = () => H - 45, sp = () => Math.min(27, W * .8 / cols), fw = () => (cols - 1) * sp() + 15;
-  const boSpr = [], foePos = f => [fx + f.c * sp() + (f.r % 2 ? 3 : 0), fy + f.r * rowH() + Math.abs(Math.sin(trot * 5 + f.c)) * -1.5];
+  let t = 0, x, tx, hp = 3, score = 0, wave = 0, foes = [], fx = 0, fy = 0, dir = 1, cols = 5, shots = [], bombs = [], gifts = [], cd = 0, fireT = 1.5, inv = 0, triple = 0, boss = null, gap = 0, over = 0, bg, held = false, keys = {}, vx = 0, trot = 0, diveT = 0;
+  const BOSS = 4, DIVE = 3, LV = [0, .8, 1, 1.7, 2], rows = () => wave == 0 || (wave >= 2 && W > H) ? 4 : 5, rowH = () => clamp((py() * .74 - 8) / rows(), 15, 22), /* con pantalla baja las filas se juntan */ py = () => H - 45, sp = () => Math.min(27, W * .8 / cols), fw = () => (cols - 1) * sp() + 15;
+  const boSpr = [], foePos = f => f.dv ? [f.dv.x, f.dv.y] : [fx + f.c * sp() + (f.r % 2 ? 3 : 0), fy + f.r * rowH() + Math.abs(Math.sin(trot * 5 + f.c)) * -1.5];
   function layout() {
     boSpr[0] = bigTree(66, 27, GREENS, 3); boSpr[1] = tint(boSpr[0], '#ffffff');
     bg = on(canvas(W, H), () => {
@@ -329,23 +329,23 @@ function TreesGame(T, ui) {
     if (x == null) x = tx = W / 2; x = clamp(x, 8, W - 8); tx = clamp(tx, 8, W - 8); fx = clamp(fx, 4, Math.max(4, W - 4 - fw()));
   }
   function startWave() {
-    shots = []; bombs = []; foes = []; boss = null; dir = 1; fy = 8; fireT = 2;
+    shots = []; bombs = []; foes = []; boss = null; dir = 1; fy = 8; fireT = 2; diveT = 2.5;
     cols = W > 240 ? clamp(Math.floor(W * .6 / 27), 6, 10) : 5;
     pop(T.waves[wave], W / 2, H * .5, '#ffd25e', 1.8); gap = 1.4;
-    if (wave == BOSS) { boss = { hp: 49, max: 49, x: W / 2, y: -70, hit: 0, ph: 0, ghost: 49 }; }
-    else { const n = rows(); for (let r = 0; r < n; r++) for (let c = 0; c < cols; c++) foes.push({ r, c, k: (n - 1 - r + wave) % 3, ice: wave == 2 && (r + c) % 3 == 0 }); fx = (W - fw()) / 2; }
+    if (wave == BOSS) { boss = { hp: 42, max: 42, x: W / 2, y: -70, hit: 0, ph: 0, ghost: 42 }; }
+    else { const n = rows(); for (let r = 0; r < n; r++) for (let c = 0; c < cols; c++) foes.push({ r, c, k: (n - 1 - r + wave) % 3, ice: (wave == 2 && (r + c) % 3 == 0) || (wave == DIVE && (r * 2 + c) % 5 == 0) }); fx = (W - fw()) / 2; }
     hud();
   }
   function hud() { ui.hud({ hearts: hp, mid: `${TXT[ui.lang()].wave} ${wave + 1}/${BOSS + 1}`, score }); }
   function hurt() { if (inv > 0 || over) return; hp--; inv = 1.8; shake = 1; SFX.hurt(); burst(x, py() + 5, ['#ff4d4d', '#fff', '#ffd25e'], 20); if (hp <= 0) over = 1.1; hud(); }
-  function drop(px, y, force) { if (!force && Math.random() > .2) return; const z = Math.random(); gifts.push({ x: px, y, k: hp < 3 && z < (force ? .45 : .3) ? 'heart' : z < .62 ? 'triple' : 'pts' }); }
+  function drop(px, y, force) { if (!force && Math.random() > .25) return; const z = Math.random(); gifts.push({ x: px, y, k: hp < 3 && z < (force ? .45 : .3) ? 'heart' : z < .62 ? 'triple' : 'pts' }); }
   function step(dt) {
     t += dt; cd -= dt; inv -= dt; triple -= dt; gap -= dt;
     if (over) { over -= dt; if (over <= 0) { over = 0; hp > 0 ? ui.win(score) : ui.lose(score); } return; }
     /* Santa acelera y frena con suavidad: no salta de un lado a otro aunque el ratón se mueva de golpe */
     const top = W > 240 ? 170 : 185, k = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); if (k) tx = clamp(x + k * 6, 8, W - 8); tx = clamp(tx, 8, W - 8);
     vx += clamp((k ? k * top : clamp((tx - x) * 7, -top, top)) - vx, -900 * dt, 900 * dt); x += vx * dt; if (x < 8 || x > W - 8) { x = clamp(x, 8, W - 8); vx = 0; }
-    if ((held || keys.f) && cd <= 0) { cd = .3; SFX.shot(); shots.push({ x, y: py() - 6, vx: 0 }); if (triple > 0) shots.push({ x, y: py() - 4, vx: -38 }, { x, y: py() - 4, vx: 38 }); }
+    if ((held || keys.f) && cd <= 0) { cd = .27; SFX.shot(); shots.push({ x, y: py() - 6, vx: 0 }); if (triple > 0) shots.push({ x, y: py() - 4, vx: -38 }, { x, y: py() - 4, vx: 38 }); }
     for (const s of shots) { s.y -= 200 * dt; s.x += s.vx * dt; }
     for (const b of bombs) { b.y += b.vy * dt; b.x += (b.vx || 0) * dt; if (Math.abs(b.x - x + 5) < 11 && b.y > py() - 1 && b.y < py() + 17) { if (inv <= 0) { b.y = H + 99; hurt(); } } }
     for (const p of gifts) { p.y += 42 * dt; if (Math.abs(p.x - x) < 21 && p.y > py() - 4 && p.y < H - 12) { p.got = 1; SFX.gift(); burst(p.x, p.y, ['#ffd25e', '#fff'], 10); if (p.k == 'heart') hp = Math.min(3, hp + 1); if (p.k == 'triple') triple = 5.5; score += p.k == 'pts' ? 50 : 20; pop(T[p.k], x, py() - 18, '#ffd25e'); hud(); } }
@@ -353,15 +353,20 @@ function TreesGame(T, ui) {
     if (gap <= 0) {
       if (foes.length) {
         /* cuantos menos quedan, más rápido corren; los últimos van a toda carrera */
-        const gone = 1 - foes.length / (cols * rows()), v = 23 + LV[wave] * 11 + gone * 56 + gone ** 4 * 66; trot += dt * v / 22; fx += dir * dt * v * clamp(W / 220, 1, 1.6);
-        let a = 1e9, b = -1e9, low = 0; for (const f of foes) { const [px, y] = foePos(f); a = Math.min(a, px); b = Math.max(b, px + 15); low = Math.max(low, y + 17); }
+        const gone = 1 - foes.length / (cols * rows()), v = 20 + LV[wave] * 9 + gone * 44 + gone ** 4 * 48; trot += dt * v / 22; fx += dir * dt * v * clamp(W / 220, 1, 1.6);
+        let a = 1e9, b = -1e9, low = 0; for (const f of foes) { if (f.dv) continue; const [px, y] = foePos(f); a = Math.min(a, px); b = Math.max(b, px + 15); low = Math.max(low, y + 17); }
         if ((dir > 0 && b > W - 3) || (dir < 0 && a < 3)) { dir *= -1; fy += H > W ? 8 : 4; }
         if (low > py() - 4) { fy = 8; hurt(); }
-        fireT -= dt; if (fireT <= 0) { fireT = (wave ? .6 : .8) * (1 - gone * .25) * (.6 + Math.random() * .8); for (let q = wave && foes.length > 4 && Math.random() < .35 ? 2 : 1; q--;) { const f = foes[Math.random() * foes.length | 0], [px, y] = foePos(f); const vy = 68 + LV[wave] * 15, aim = Math.random() < (wave ? .5 : .35); /* algunos apuntan hacia Santa */ bombs.push({ x: px + 7, y: y + 14, vy, vx: aim ? clamp((x - px - 7) / Math.max(20, py() - y) * vy, -34, 34) : 0, k: f.k }); } }
+        fireT -= dt; if (fireT <= 0) { fireT = (wave ? .8 : 1.05) * (1 - gone * .25) * (.6 + Math.random() * .8); for (let q = wave && foes.length > 4 && Math.random() < .25 ? 2 : 1; q--;) { const f = foes[Math.random() * foes.length | 0], [px, y] = foePos(f); if (f.dv) continue; const vy = 62 + LV[wave] * 12, aim = Math.random() < (wave ? .42 : .3); /* algunos apuntan hacia Santa */ bombs.push({ x: px + 7, y: y + 14, vy, vx: aim ? clamp((x - px - 7) / Math.max(20, py() - y) * vy, -34, 34) : 0, k: f.k }); } }
+      }
+      /* ronda en picada: de a uno, o de a dos cuando quedan pocos, se largan contra Papá Noel. El que falla vuelve a su lugar desde arriba */
+      if (wave == DIVE && foes.length) {
+        diveT -= dt; if (diveT <= 0 && foes.filter(f => f.dv).length < 3) { const left = foes.length / (cols * rows()); diveT = 1.3 + left * 1.1; for (let q = left < .5 ? 2 : 1; q--;) { const c = foes.filter(f => !f.dv); if (!c.length) break; const f = c[Math.random() * c.length | 0], [a, b] = foePos(f); f.dv = { x: a, y: b, t: 0, s: Math.random() < .5 ? -1 : 1 }; beep(900, 300, .35, 'triangle', .06); } }
+        for (const f of foes) if (f.dv) { const d = f.dv; d.t += dt; if (d.back) { const q = f.dv; f.dv = null; const [a, b] = foePos(f); q.x = a; q.y += 70 * dt; if (q.y < b) f.dv = q; continue; } d.y += (d.t < .35 ? -14 : 88) * dt; d.x = clamp(d.x + (clamp((x - d.x - 7) * 1.6, -46, 46) + Math.cos(d.t * 5) * 34 * d.s) * dt, 2, W - 17); if (Math.abs(d.x + 7 - x) < 13 && d.y > py() - 11 && d.y < py() + 15 && inv <= 0) { f.dead = 1; burst(d.x + 7, d.y + 8, [TP[f.k].L, '#ffd25e', '#fff']); hurt(); } else if (d.y > H) { d.back = 1; d.y = -18; } }
       }
       if (boss) {
-        const e = boss.hp / boss.max; boss.y += (27 - boss.y) * Math.min(1, dt * 1.6); boss.ph += dt * (.7 + (1 - e) * (W > 240 ? .8 : 1)) * (W > 240 ? 1 : 1.25); /* la fase se acumula: cambiar la velocidad no lo hace saltar */ boss.x = W / 2 + Math.sin(boss.ph) * (W / 2 - 34); boss.ghost += (boss.hp - boss.ghost) * Math.min(1, dt * 3); boss.hit -= dt;
-        fireT -= dt; if (fireT <= 0) { fireT = 1.7 + e * .4; /* con poca vida lanza cinco adornos en abanico */ for (const v of e > .3 ? [-26, 0, 26] : [-52, -26, 0, 26, 52]) bombs.push({ x: boss.x + v * .5, y: boss.y + 60, vx: v, vy: 72, k: (rr(v / 26) + 4) % 3 }); }
+        const e = boss.hp / boss.max; boss.y += (27 - boss.y) * Math.min(1, dt * 1.6); boss.ph += dt * (.7 + (1 - e) * (W > 240 ? .6 : .9)) * (W > 240 ? .95 : 1.25); /* la fase se acumula: cambiar la velocidad no lo hace saltar */ boss.x = W / 2 + Math.sin(boss.ph) * (W / 2 - 34); boss.ghost += (boss.hp - boss.ghost) * Math.min(1, dt * 3); boss.hit -= dt;
+        fireT -= dt; if (fireT <= 0) { fireT = 2.3 + e * .4; /* con poca vida lanza cinco adornos en abanico */ for (const v of e > .3 ? [-26, 0, 26] : [-52, -26, 0, 26, 52]) bombs.push({ x: boss.x + v * .5, y: boss.y + 60, vx: v, vy: 68, k: (rr(v / 26) + 4) % 3 }); }
       }
     }
     for (const s of shots) {
@@ -372,7 +377,7 @@ function TreesGame(T, ui) {
       }
     }
     foes = foes.filter(f => !f.dead); shots = shots.filter(s => s.y > -8); bombs = bombs.filter(b => b.y < H - 8);
-    if (!foes.length && !boss && !over && wave < BOSS) { wave++; score += 50; if (wave == BOSS) hp = 3; /* al Gran Abeto se llega con todas las vidas */ startWave(); }
+    if (!foes.length && !boss && !over && wave < BOSS) { wave++; score += 50; hp = wave == BOSS ? 3 : Math.min(3, hp + 1); /* cada ronda devuelve una vida, y al Gran Abeto se llega con todas */ startWave(); }
   }
   function draw() {
     g.drawImage(bg, 0, 0);
@@ -622,14 +627,17 @@ const ui = {
   tray({ cool, sel, star }) { if (!root) return; root.querySelectorAll('#xg-tray button').forEach((b, i) => { b.setAttribute('aria-pressed', !star && i == sel); b.lastChild.style.height = (star ? 1 : cool[i]) * 100 + '%'; }); },
   nudge() { const e = $('tray'); e.classList.remove('n'); void e.offsetWidth; e.classList.add('n'); },
   win(score, x) {
-    let extra = '', stars = 3; const nm = opts.name ? ', ' + opts.name : '';
-    if (score != null) { const b = best(score); stars = Math.max(1, game.state.hp); extra = `${L().score}: ${score} · ${L().best}: ${b}`; SFX.win(); }
-    else { stars = x.lost > 4 ? 1 : x.lost > 1 ? 2 : 3; extra = `${L().cats.time}: ${Math.floor(x.time / 60)}:${String(Math.floor(x.time % 60)).padStart(2, '0')} · ${L().cats.lost}: ${Math.max(0, x.lost)}`; }
-    show({ m: 'win', stars, nm, extra: () => extra });
+    let extra = '', stars = 3, best, pic; const nm = opts.name ? ', ' + opts.name : '';
+    if (score != null) { best = record(score); stars = Math.max(1, game.state.hp); extra = () => `${L().score}: ${score} · ${best.fresh ? L().newBest : `${L().best}: ${best.best}`}`; pic = () => ({ big: String(score), unit: P().text(opts.lang).pts, sub: L().trees.beat }); SFX.win(); }
+    else { stars = x.lost > 4 ? 1 : x.lost > 1 ? 2 : 3; const ms = rr(x.time * 1000), lost = Math.max(0, x.lost), c = P().clock; best = record(ms); extra = () => `${L().cats.time}: ${c(ms)} · ${best.fresh ? L().newBest : `${L().best}: ${c(best.best)}`} · ${L().cats.lost}: ${lost}`; pic = () => ({ big: c(ms), unit: P().text(opts.lang).time, sub: `${L().cats.lost}: ${lost}` }); }
+    show({ m: 'win', stars, nm, extra, pic });
   },
-  lose(score) { SFX.lose(); show({ m: 'lose', extra: () => score != null ? `${L().score}: ${score}` : '' }); }
+  lose(score) {
+    SFX.lose(); if (score == null) return show({ m: 'lose', extra: () => '' });
+    const best = record(score), n = game.state.wave + 1, m = L().trees.waves.length; show({ m: 'lose', extra: () => `${L().score}: ${score} · ${best.fresh && score ? L().newBest : `${L().best}: ${best.best}`}`, pic: score ? () => ({ big: String(score), unit: P().text(opts.lang).pts, sub: L().trees.got.replace('{n}', n).replace('{m}', m) }) : null });
+  }
 };
-function best(s) { let b = s; try { b = Math.max(s, +localStorage.getItem('xg-best') || 0); localStorage.setItem('xg-best', b); } catch (e) {} return b; }
+const P = () => window.XmasPrizes, record = s => P().add(kind, opts.name, s); /* premios.js: récords e imagen para compartir */
 
 /* al terminar, la tarjeta espera un momento: así un toque que iba para un gato no aprieta "Volver" */
 let lockT = 0;
@@ -640,11 +648,11 @@ function show(c) {
   const btn = (a, t, ghost) => `<button type="button" data-a="${a}"${ghost ? ' class="g"' : ''}>${esc(t)}</button>`;
   if (c.m == 'intro') {
     const ic = kind == 'trees' ? [SANTA, FOES[0][0], GIFTS.triple] : [HANG[0], KITTY[2].head, TOP];
-    h = `<h2>${esc(T.name)}</h2><p>${esc(T.story)}</p><ul>${T.how.map((x, i) => `<li><img alt="" src="${url(ic[kind == 'trees' ? i : i])}"><span>${esc(x)}</span></li>`).join('')}</ul><div class="r">${btn('start', l.start)}${btn('exit', l.exit, 1)}</div>`;
+    h = `<h2>${esc(T.name)}</h2><p>${esc(T.story)}</p><ul>${T.how.map((x, i) => `<li><img alt="" src="${url(ic[kind == 'trees' ? i : i])}"><span>${esc(x)}</span></li>`).join('')}</ul><div class="r">${btn('start', l.start)}${btn('records', l.records, 1)}${btn('exit', l.exit, 1)}</div>`;
   } else if (c.m == 'pause') h = `<h2>${esc(l.paused)}</h2><div class="r">${btn('resume', l.resume)}${btn('exit', l.exit, 1)}</div>`;
   else {
     const win = c.m == 'win', S0 = tint(STAR, '#3d4590');
-    h = `${win ? `<div class="s" role="img" aria-label="${c.stars}/3">${[1, 2, 3].map(i => `<img alt="" src="${url(i <= c.stars ? STAR : S0)}">`).join('')}</div>` : ''}<h2>${esc((win ? T.win : T.lose).replace('{name}', c.nm || ''))}</h2><p>${esc(win ? T.winT : T.loseT)}</p>${c.extra() ? `<p>${esc(c.extra())}</p>` : ''}<div class="r">${!win && kind == 'trees' ? btn('retry', l.retry) : btn('again', l.again)}${btn('exit', l.exit, 1)}</div>`;
+    h = `${win ? `<div class="s" role="img" aria-label="${c.stars}/3">${[1, 2, 3].map(i => `<img alt="" src="${url(i <= c.stars ? STAR : S0)}">`).join('')}</div>` : ''}<h2>${esc((win ? T.win : T.lose).replace('{name}', c.nm || ''))}</h2><p>${esc(win ? T.winT : T.loseT)}</p>${c.extra() ? `<p>${esc(c.extra())}</p>` : ''}<div class="r">${!win && kind == 'trees' ? btn('retry', l.retry) : btn('again', l.again)}${c.pic ? btn('share', l.share, 1) : ''}${btn('records', l.records, 1)}${btn('exit', l.exit, 1)}</div>`;
   }
   el.innerHTML = `<div>${h}</div>`; el.hidden = false; el.className = (c.m == 'win' ? 'w' : '') + (locked() ? ' k' : ''); el.querySelector('button').focus({ preventScroll: true });
 }
@@ -652,7 +660,7 @@ function play() { card = null; mode = 'play'; $('card').hidden = true; root.focu
 function fresh() { parts = []; pops = []; shake = 0; game = (kind == 'trees' ? TreesGame : CatsGame)(L()[kind], ui); $('cv').style.cursor = game.cursor; }
 function act(a) {
   if (locked()) return;
-  if (a == 'exit') return close();
+  if (a == 'exit') return close(); if (a == 'records') return P().board({ lang: ui.lang(), game: kind, name: opts.name }); if (a == 'share') return P().share({ lang: ui.lang(), game: kind, name: opts.name, head: L()[kind].name, ...card.pic() });
   if (a == 'again') { fresh(); } if (a == 'retry') { parts = []; pops = []; game.retry(); }
   play();
 }
@@ -700,7 +708,7 @@ function open(k, o = {}) {
 }
 const hidden = () => { if (document.hidden) pause(); }, blur = () => { if (game) game.release(); };
 function close(quiet) {
-  if (!root) return; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', hidden); removeEventListener('blur', blur);
+  if (!root) return; if (P()) P().shut(); cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', hidden); removeEventListener('blur', blur);
   root.remove(); root = null; game = null; mode = 'card'; inerted.forEach(e => e.inert = false); if (prev && prev.focus) prev.focus({ preventScroll: true });
   if (quiet !== true && opts.onClose) opts.onClose();
 }

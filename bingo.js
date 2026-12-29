@@ -1,9 +1,11 @@
 /* Regalo "Bingo navideño": bingo con dibujos para jugar con amigos usando un código de sala.
    Uso:  XmasBingo.open({lang:'es'|'en', name:'...', mute:true|false, link:'https://...', code:'ABC-DEFG', onClose(){}})
-   Necesita minijuegos.js cargado antes (usa sus dibujos). link y code son opcionales: link se agrega al mensaje para invitar
-   y code abre directamente una sala.
-   No hay servidor: el código contiene la hora de inicio y un número al azar. Con eso cada dispositivo calcula por su cuenta
-   los mismos dibujos en el mismo momento. Nadie recibe el nombre ni las jugadas; el cartón queda guardado solo en el dispositivo. */
+   Necesita minijuegos.js y premios.js cargados antes. link y code son opcionales: link se agrega al mensaje para invitar
+   y code abre directamente una sala. conexion.js tiene que estar en la misma carpeta: se carga solo al entrar a una sala.
+   El código contiene la hora de inicio y un número al azar. Con eso cada dispositivo calcula por su cuenta los mismos dibujos
+   en el mismo momento. Además, los dispositivos de la sala se conectan entre sí (PeerJS) y se mandan el nombre, el avance y los
+   récords de cada jugador. El servicio de PeerJS solo los presenta: no se guarda nada en ningún servidor. Si la conexión no se
+   logra, igual pueden jugar a la vez, porque la sala arranca sola a la hora del código. */
 (() => {
 'use strict';
 const TXT = {
@@ -11,31 +13,37 @@ const TXT = {
     title: 'Bingo navideño', exit: 'Volver', close: 'Cerrar', sound: 'Sonido',
     story: 'Papá Noel saca dibujos de su bolsa. Marcá los que estén en tu cartón y completalo antes que tus amigos.',
     how: ['Tocá un dibujo de tu cartón cuando Papá Noel lo saque.', 'Si un gato se sienta en tu cartón, tocalo para espantarlo. El gris necesita dos toques.', 'Si no lo espantás antes del próximo dibujo, se lleva tu ficha.'],
+    now: 'Jugar ahora', nowT: 'Mandales el código a tus amigos y empiecen cuando estén todos.', later: 'O elegí día y hora', records: 'Récords', pic: 'Compartir imagen',
+    conn: 'Conectando la sala...', offl: 'No pude mostrar quién está en la sala. Igual pueden jugar: a todos les arranca solo a esta hora.', here: 'En la sala', host: 'maneja la sala', you: 'vos', anon: 'Alguien',
+    alone: 'Esperando a tus amigos. Tienen que entrar con este código.', go: 'Empezar ya', waitH: 'Cuando estén todos, {n} toca "Empezar ya".', auto: 'Si no, arranca solo en', priv: 'Los que entran a la sala ven tu nombre, tu avance y tus récords.',
+    rl: '¡{n} hizo línea!', rf: '¡{n} hizo BINGO!', still: 'Siguen jugando: {n}', more: 'Otra ronda ya', miss: 'faltan {n}', won: '¡Ganaste {t}!', wonBy: '{n} ganó {t}', the: { w: 'la Empanada de Oro', l: 'el Mate de Plata', a: 'el Alfajor de Bronce' }, fullT: 'Cartón lleno en {t}', withN: 'Con {n} dibujos',
     make: 'Crear una sala', join: 'Entrar con un código', solo: 'Jugar sin amigos', back: 'Atrás',
-    when: '¿Cuándo empiezan?', mins: 'En {n} minutos', pick: 'Elegir día y hora', create: 'Crear sala', past: 'Elegí una hora que todavía no haya pasado.', far: 'Elegí una fecha dentro del próximo año.',
+    create: 'Crear sala', past: 'Elegí una hora que todavía no haya pasado.', far: 'Elegí una fecha dentro del próximo año.',
     code: 'Código de sala', enter: 'Entrar', bad: 'Ese código no existe. Revisá las letras y los números.', over: 'Esa sala ya terminó. Creá una nueva para seguir jugando.',
     share: 'Copiar invitación', copied: '¡Copiado! Pegalo en el chat.', manual: 'Copiá este mensaje:',
-    invite: '¡Juguemos al bingo navideño! Código de sala: {c}. Al entrar vas a ver la hora de inicio en tu horario.',
-    starts: 'Hora de inicio: {d}', yours: 'Es la hora de tu dispositivo. Tus amigos la ven en su propio horario.',
+    invite: '¡Juguemos al bingo navideño! Entrá con este código de sala: {c}',
     wait: 'Empieza en', next: 'Próxima ronda en', round: 'Ronda {n}', ready: '¡Atención!', left: 'Faltan {n}', left1: '¡Falta 1!', none: 'Todavía no salió ninguno',
     wrong: 'Ese todavía no salió', line: '¡LÍNEA!', lineT: '¡Ahora el cartón lleno!', cat: '¡Un gato en tu cartón!', stole: '¡El gato se llevó tu ficha! Marcala otra vez.', grr: '¡Otra vez!', shoo: ['¡Miau!', '¡Fsss!', '¡Mrrp!'],
-    win: '¡BINGO{name}!', winT: 'Completaste el cartón en el dibujo {n}, en {t}.', cmp: 'Hay dos premios: la primera línea y el primer cartón lleno. Compartí tus tiempos para ver quién ganó.', soloT: 'Tu tiempo: {t}. ¿Lo hacés más rápido?',
-    res: 'Copiar resultado', resT: '{name}¡BINGO! Completé el cartón en el dibujo {n}, en {t}. Sala {c}, ronda {r}.', resL: ' Línea en {t}.', again: 'Otra ronda', end: 'Se terminaron los dibujos', endT: 'Te faltaron {n}. ¡La próxima sale!', last: 'Esta era la última ronda de la sala.'
+    win: '¡BINGO{name}!', winT: 'Completaste el cartón en el dibujo {n}, en {t}.', cmp: 'No pude ver los resultados de los demás. Compartí tu imagen para comparar los tiempos.', soloT: 'Tu tiempo: {t}. ¿Lo hacés más rápido?',
+    again: 'Otra ronda', end: 'Se terminaron los dibujos', endT: 'Te faltaron {n}. ¡La próxima sale!', last: 'Esta era la última ronda de la sala.'
   },
   en: {
     title: 'Christmas bingo', exit: 'Go back', close: 'Close', sound: 'Sound',
     story: 'Santa pulls pictures out of his sack. Mark the ones on your card and fill it before your friends do.',
     how: ['Tap a picture on your card once Santa has drawn it.', 'If a cat sits on your card, tap it to shoo it. The gray one takes two taps.', 'If you do not shoo it before the next picture, it takes your token.'],
+    now: 'Play now', nowT: 'Send the code to your friends and start when everyone is in.', later: 'Or pick a day and time', records: 'High scores', pic: 'Share picture',
+    conn: 'Connecting the room...', offl: "I could not show who is in the room. You can still play: it starts on its own at this time for everyone.", here: 'In the room', host: 'runs the room', you: 'you', anon: 'Someone',
+    alone: 'Waiting for your friends. They need to join with this code.', go: 'Start now', waitH: 'When everyone is in, {n} taps "Start now".', auto: 'Otherwise it starts on its own in', priv: 'People in the room can see your name, your progress and your high scores.',
+    rl: '{n} got a line!', rf: '{n} got BINGO!', still: 'Still playing: {n}', more: 'Next round now', miss: '{n} to go', won: 'You won {t}!', wonBy: '{n} won {t}', the: { w: 'the Golden Empanada', l: 'the Silver Mate', a: 'the Bronze Alfajor' }, fullT: 'Full card in {t}', withN: 'With {n} pictures',
     make: 'Create a room', join: 'Join with a code', solo: 'Play without friends', back: 'Back',
-    when: 'When do you start?', mins: 'In {n} minutes', pick: 'Pick a day and time', create: 'Create room', past: 'Pick a time that has not passed yet.', far: 'Pick a date within the next year.',
+    create: 'Create room', past: 'Pick a time that has not passed yet.', far: 'Pick a date within the next year.',
     code: 'Room code', enter: 'Join', bad: 'That code does not exist. Check the letters and numbers.', over: 'That room has ended. Create a new one to keep playing.',
     share: 'Copy invitation', copied: 'Copied! Paste it in the chat.', manual: 'Copy this message:',
-    invite: "Let's play Christmas bingo! Room code: {c}. When you join, you will see the start time in your own time zone.",
-    starts: 'Start time: {d}', yours: 'This is the time on your device. Your friends see it in their own time zone.',
+    invite: "Let's play Christmas bingo! Join with this room code: {c}",
     wait: 'Starts in', next: 'Next round in', round: 'Round {n}', ready: 'Get ready!', left: '{n} to go', left1: '1 to go!', none: 'Nothing drawn yet',
     wrong: 'That one has not come up yet', line: 'LINE!', lineT: 'Now fill the whole card!', cat: 'A cat on your card!', stole: 'The cat took your token! Mark it again.', grr: 'Again!', shoo: ['Meow!', 'Hiss!', 'Mrrp!'],
-    win: 'BINGO{name}!', winT: 'You filled your card on picture {n}, in {t}.', cmp: 'There are two prizes: the first line and the first full card. Share your times to see who won.', soloT: 'Your time: {t}. Can you beat it?',
-    res: 'Copy result', resT: '{name}BINGO! I filled my card on picture {n}, in {t}. Room {c}, round {r}.', resL: ' Line in {t}.', again: 'Another round', end: 'No more pictures', endT: 'You had {n} left. Next time!', last: 'That was the last round in this room.'
+    win: 'BINGO{name}!', winT: 'You filled your card on picture {n}, in {t}.', cmp: 'I could not see how the others did. Share your picture to compare times.', soloT: 'Your time: {t}. Can you beat it?',
+    again: 'Another round', end: 'No more pictures', endT: 'You had {n} left. Next time!', last: 'That was the last round in this room.'
   }
 };
 /* ---------- los 30 dibujos ---------- */
@@ -144,6 +152,80 @@ function music() {
 let song0 = 0, player = 0;
 const audio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state == 'suspended') ac.resume().then(() => root && music()); else if (root) music(); } catch (e) {} };
 
+/* ---------- la sala en vivo ----------
+   Quien entra primero "maneja" la sala: los demás se conectan a su dispositivo, y él les reenvía a todos el estado.
+   Si se va, otro ocupa su lugar solo. Cada jugador manda: id, nombre n, ronda k, fichas m, gatos espantados g, tiempos de línea l y de cartón f. */
+const P = () => window.XmasPrizes, HERE = document.currentScript ? document.currentScript.src : '', num = (v, max) => Number.isFinite(v) ? Math.max(0, Math.min(max, v)) : 0;
+let net = null, libP = null;
+const lib = () => libP || (libP = window.Peer ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL('conexion.js?v=fcac816a', HERE || location.href).href; s.onload = ok; s.onerror = () => { libP = null; s.remove(); no(new Error('lib')); }; document.head.append(s); }));
+const who = p => p.n || L().anon, me = () => ({ id: room.id, n: P().clean(opts.name), k: game.k, m: game.marks.size, g: game.shooed, l: game.line ? game.line.t : 0, f: game.full ? game.full.t : 0 });
+const tidy = p => p && Number.isInteger(p.id) ? { id: p.id, n: P().clean(p.n), k: num(p.k, ROUNDS) | 0, m: num(p.m, 16) | 0, g: num(p.g, 99) | 0, l: num(p.l, LENGTH), f: num(p.f, LENGTH), on: p.on !== false } : null;
+const live = () => !!net && (net.role == 'host' || net.role == 'guest'), others = () => net ? [...net.ps.values()].filter(p => p.id != room.id) : [], players = () => [{ ...me(), on: true }, ...others()], inRound = () => players().filter(p => p.k == game.k && now() >= game.t0 && (p.on || p.m));
+function connect() {
+  const N = net = { role: 'conn', ps: new Map(), links: new Map(), peer: null, up: null, tries: 0, rtt: 1e9, seen: 0, timers: new Set(), dead: false }, id = 'seguilaestrella-bingo-' + room.code;
+  const later = (f, ms) => { const h = setTimeout(() => { N.timers.delete(h); if (net == N) f(); }, ms); N.timers.add(h); }, drop = () => { const p = N.peer; N.peer = null; N.up = null; N.links.clear(); if (p) try { p.destroy(); } catch (e) {} };
+  const again = () => { if (net != N || N.wait) return; N.wait = true; drop(); N.tries++; if (N.role != 'conn' && N.role != 'off') N.role = 'conn'; if (N.tries > 3) N.role = 'off'; for (const p of N.ps.values()) p.on = false; paint(); later(() => { N.wait = false; claim(); }, N.tries < 4 ? 500 + Math.random() * 2000 : 12000 + Math.random() * 5000); };
+  const make = (i, f) => { const p = N.peer = i ? new window.Peer(i, { debug: 0, ...window.XB_PEER }) : new window.Peer({ debug: 0, ...window.XB_PEER }); let open = false; p.on('open', () => { if (N.peer != p) return; if (!open) { open = true; f(p); } }); later(() => { if (N.peer == p && !open) again(); }, 12000); return p; };
+  /* intenta quedarse con el nombre de la sala; si ya está ocupado, se conecta a quien lo tiene */
+  function claim() {
+    const p = make(id, () => { N.role = 'host'; N.tries = 0; N.ps.clear(); paint(); });
+    p.on('error', e => { if (N.peer != p) return; if (e.type == 'unavailable-id') { drop(); visit(); } else if (N.role != 'host') again(); });
+    p.on('disconnected', () => { if (N.peer == p && N.role == 'host') later(() => { if (N.peer == p && p.disconnected && !p.destroyed) try { p.reconnect(); } catch (e) {} }, 3000); });
+    p.on('connection', c => { if (N.links.size > 24) return c.close(); const k = { c, t: Date.now(), id: null }; c.on('open', () => N.links.set(c, k)); c.on('data', d => { if (N.peer == p) heard(k, d); }); const bye = () => { if (N.links.delete(c) && k.id != null) { const q = N.ps.get(k.id); if (q && ![...N.links.values()].some(o => o.id == k.id)) q.on = false; if (net == N) { cast(); paint(); } } }; c.on('close', bye); c.on('error', bye); });
+  }
+  function visit() { const p = make(null, () => { const c = p.connect(id, { reliable: true, serialization: 'json' }); let ok = false; c.on('open', () => { if (N.peer != p) return; ok = true; N.up = c; N.seen = Date.now(); N.rtt = 1e9; c.send({ t: 'hi', p: me(), start: room.start, rev: room.rev || 0, rec: P().mine() }); for (const w of [0, 400, 900]) later(() => { if (N.up == c) c.send({ t: 'pg', a: Date.now() }); }, w); }); c.on('data', d => { if (N.peer == p) told(d); }); c.on('close', () => { if (N.peer == p) again(); }); c.on('error', () => { if (N.peer == p) again(); }); later(() => { if (N.peer == p && !ok) again(); }, 14000); }); p.on('error', () => { if (N.peer == p && !N.up) again(); }); }
+  /* lo que recibe quien maneja la sala */
+  function heard(k, d) {
+    if (!d || typeof d != 'object') return; k.t = Date.now(); if (d.t == 'pg') return k.c.send({ t: 'po', a: d.a, b: now() });
+    if (d.t == 'hi') { P().merge(d.rec); if (num(d.rev, 9e15) > (room.rev || 0) && Math.abs(d.start - room.start) < 7 * 864e5) move(d.start, d.rev); recs(); }
+    if (d.t == 'rec') { P().merge(d.rec); recs(); }
+    if (d.t == 'hi' || d.t == 'me') { const p = tidy(d.p); if (!p || p.id == room.id) return; k.id = p.id; update(p); cast(); }
+  }
+  /* lo que reciben los demás */
+  function told(d) {
+    if (!d || typeof d != 'object') return; N.seen = Date.now(); if (d.t == 'po') { const b = Date.now(), t = b - d.a; if (t >= 0 && t < N.rtt && Number.isFinite(d.b)) { N.rtt = t; skew = d.b - (d.a + b) / 2; } return; } if (d.t == 'rec') return P().merge(d.rec);
+    if (d.t == 'st' && Array.isArray(d.ps)) { N.role = 'guest'; N.tries = 0; N.host = d.h; const ids = new Set(); for (const q of d.ps.slice(0, 26)) { const p = tidy(q); if (p && p.id != room.id) { ids.add(p.id); update(p); } } for (const i of N.ps.keys()) if (!ids.has(i)) N.ps.delete(i); if (num(d.rev, 9e15) > (room.rev || 0) && Number.isFinite(d.start)) move(d.start, d.rev); paint(); }
+  }
+  function update(p) { const o = N.ps.get(p.id), l = L(); N.ps.set(p.id, p); if (!o || !o.on) { if (p.on) SFX.tick(); } if (o && p.k == game.k && o.k == p.k && view == 'play' && !game.full) { if (p.f && !o.f) { SFX.line(); say(fill(l.rf, { n: who(p) }), 'w', 2600); } else if (p.l && !o.l) { SFX.tick(); say(fill(l.rl, { n: who(p) }), 'w', 1800); } } paint(); }
+  function cast() { if (N.role != 'host') return; const m = { t: 'st', h: room.id, start: room.start, rev: room.rev || 0, ps: [{ ...me(), on: true }, ...N.ps.values()] }; for (const c of N.links.keys()) try { c.send(m); } catch (e) {} }
+  /* los récords viajan a quien maneja la sala, y de ahí a todos */
+  function recs() { const m = { t: 'rec', rec: P().mine() }; for (const c of N.role == 'host' ? N.links.keys() : N.up ? [N.up] : []) try { c.send(m); } catch (e) {} }
+  N.recs = recs; N.cast = cast; N.tell = () => { if (N.role == 'host') cast(); else if (N.up) try { N.up.send({ t: 'me', p: me() }); } catch (e) {} };
+  /* un latido cada tanto: así se nota si alguien perdió la conexión */
+  const beat = () => { const t = Date.now(); if (N.role == 'host') { for (const k of [...N.links.values()]) if (t - k.t > 45000) { try { k.c.close(); } catch (e) {} } } else if (N.up && t - N.seen > 30000 && !document.hidden) { again(); } N.tell(); later(beat, 3000); };
+  later(beat, 3000); lib().then(() => { if (net == N) claim(); }, () => { if (net == N) { N.role = 'off'; paint(); } });
+}
+function hangup() { const N = net; net = null; if (!N) return; N.timers.forEach(clearTimeout); if (N.peer) try { N.peer.destroy(); } catch (e) {} }
+/* cambia la hora de la sala: así "Empezar ya" vale para todos, también para los que lleguen después */
+function move(start, rev) { room.start = start; room.rev = rev; if (!game) return; const k = roundAt(now()); if (k < ROUNDS) { const same = game.k == k && game.marks.size; if (same) game.t0 = start + k * GAP; else begin(k); } keep(); }
+function startNow() { if (!net || net.role != 'host') return; const k = view == 'lobby' ? game.k : game.k + 1; if (k >= ROUNDS) return; move(now() + 5000 - k * GAP, Math.max(Date.now(), (room.rev || 0) + 1)); net.cast(); }
+/* ganadores de la ronda: hacen falta al menos dos jugadores. Los gatos se cuentan recién cuando terminan todos */
+const allDone = () => now() - game.t0 > LENGTH || inRound().every(p => p.f || !p.on);
+function winners() { const ps = inRound(), o = {}; if (ps.length < 2) return o; const first = q => ps.filter(p => p[q]).sort((a, b) => a[q] - b[q] || a.id - b.id)[0]; o.l = first('l'); o.w = first('f'); if (allDone()) o.a = ps.filter(p => p.g).sort((a, b) => b.g - a.g || (a.f || 1e9) - (b.f || 1e9) || a.id - b.id)[0]; return o; }
+/* anota mis trofeos un momento después, por si el aviso de otro jugador venía en camino */
+function award(leaving) { if (!live() || !game || now() < game.t0) return; const W = winners(), e = now() - game.t0; for (const [k, q] of [['l', 'l'], ['w', 'f'], ['a', 0]]) { const p = W[k]; if (!p || p.id != room.id || game.got[k]) continue; if (q && !leaving && e - p[q] < 2500) continue; if (!q && !leaving && (game.doneAt = game.doneAt || Date.now()) > Date.now() - 2500) continue; game.got[k] = 1; P().trophy(opts.name, k); keep(); net.recs(); paint(); } }
+/* actualiza en pantalla solo lo que depende de los demás */
+const face = p => ITEMS[[13, 14, 5, 6, 0, 2, 21, 9][Math.abs(p.id) % 8]].url;
+function paint() {
+  if (!root || !game || !room || room.solo) return; const l = L(), on = players().filter(p => p.on), host = net && (net.role == 'host' ? room.id : net.host), put = (e, h) => { if (e && e._h != h) { e._h = h; e.innerHTML = h; } };
+  if (view == 'lobby') {
+    const h = net && net.role == 'host', off = !net || net.role == 'off', boss = on.find(p => p.id == host);
+    put($('who'), live() ? `<p class="dim">${esc(l.here)} (${on.length})</p><ul class="who">${on.map(p => `<li><img alt="" src="${face(p)}"><span>${esc(p.n || (p.id == room.id ? '' : l.anon))}${p.id == room.id ? ` <i>(${esc(l.you)})</i>` : ''}${p.id == host ? ` <i>· ${esc(l.host)}</i>` : ''}</span></li>`).join('')}</ul>${on.length < 2 ? `<p class="dim">${esc(l.alone)}</p>` : !h && boss && game.t0 - now() > 6500 ? `<p>${esc(fill(l.waitH, { n: who(boss) }))}</p>` : ''}` : `<p class="dim">${esc(off ? l.offl : l.conn)}</p>`);
+    const b = $('go'); b.hidden = !h || game.t0 - now() < 6500; b.disabled = on.length < 2; $('au').textContent = live() ? l.auto : game.k ? l.next : l.wait;
+  }
+  if (view == 'play') { const ps = live() ? inRound().filter(p => p.id != room.id).sort((a, b) => b.m - a.m || a.id - b.id).slice(0, 5) : []; put($('ri'), game.done ? '' : ps.map(p => `<span${p.f ? ' class="f"' : ''}><em>${esc(who(p))}</em> ${p.m}/16</span>`).join('')); if (!$('e').hidden) results(put); }
+}
+function results(put) {
+  const l = L(), W = winners(), ps = live() ? inRound() : [], h = net && net.role == 'host', last = game.k + 1 >= ROUNDS;
+  if (ps.length < 2) { put($('rs'), !live() && game.full ? `<p class="dim">${esc(l.cmp)}</p>` : ''); }
+  else {
+    const T = ['w', 'l', 'a'].filter(k => W[k]), t = P().tUrl;
+    put($('rs'), `${T.length ? `<div class="tr">${T.map(k => `<div><img alt="" src="${t(k)}">${esc(W[k].id == room.id ? fill(l.won, { t: l.the[k] }) : fill(l.wonBy, { n: who(W[k]), t: l.the[k] }))}</div>`).join('')}</div>` : ''}<ol>${ps.sort((a, b) => (a.f || 1e9) - (b.f || 1e9) || b.m - a.m || a.id - b.id).slice(0, 8).map((p, i) => `<li${p.id == room.id ? ' class="y"' : ''}><b>${i + 1}</b><span>${esc(p.n || (p.id == room.id ? l.you : l.anon))}</span><i>${p.f ? exact(p.f) : esc(fill(l.miss, { n: 16 - p.m }))}</i></li>`).join('')}</ol>${allDone() ? '' : `<p class="dim">${esc(fill(l.still, { n: ps.filter(p => p.on && !p.f).map(who).join(', ') }))}</p>`}`);
+  }
+  const b = $('mo'); if (b) { b.hidden = !h || last || players().filter(p => p.on).length < 2; b.disabled = !allDone(); }
+}
+function shareCard() { const l = L(), f = game.full, W = live() ? winners() : {}, t = ['w', 'l', 'a'].filter(k => W[k] && W[k].id == room.id), X = P().text(opts.lang); P().share({ lang: opts.lang, game: 'bingo', name: opts.name, t, head: l.title, big: f ? (opts.lang == 'en' ? 'BINGO!' : '¡BINGO!') : `${game.marks.size}/16`, unit: t.length ? t.map(k => X[k]).join(' + ') : f ? fill(l.withN, { n: f.n }) : l.title, sub: f ? fill(l.fullT, { t: exact(f.t) }) : fill(l.miss, { n: 16 - game.marks.size }) }); }
+
 /* ---------- escena: Papá Noel y su bolsa ---------- */
 let cv, W = 200, H = 96, bg = null, frameT = 0, parts = [];
 function backdrop() {
@@ -201,34 +283,38 @@ const CSS = `
 #xb-g button.l{background:#ffd25e;box-shadow:inset -3px -3px 0 #c98a2a,inset 3px 3px 0 #fff2b0}#xb-g button.x{animation:xbn .3s}@keyframes xbn{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 #xb-g button.c{z-index:2}#xb-g button>img.k{position:absolute;left:-7%;bottom:-2%;width:114%;height:116%;object-position:bottom;z-index:3;animation:xbc .28s steps(5)}#xb-g button>img.k.h{animation:xbn .15s 2}@keyframes xbc{0%{transform:translateY(-60%) scale(.8)}}
 #xb-g button.c.hot{outline:4px solid #ff4d4d;outline-offset:1px}
-#xb-e{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:12px;background:#070a1fb0;overflow:auto}
+#xb .who{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:5px;margin-top:6px;max-height:168px;overflow:auto}#xb .who li{grid-template-columns:26px minmax(0,1fr);gap:8px;background:#1b2150;padding:4px 8px;font-size:21px}#xb .who li img{width:26px;height:26px;padding:2px}#xb .who i{font-style:normal;color:#b9c1ea;font-size:18px}#xb-who{display:grid;gap:4px}#xb button:disabled{opacity:.5;cursor:default}
+#xb-ri{position:absolute;left:8px;top:8px;z-index:2;display:grid;gap:3px;justify-items:start;pointer-events:none;max-width:46%}#xb-ri span{display:flex;gap:7px;background:#070a1fd0;padding:1px 8px;font-size:19px;line-height:1.1;max-width:100%;white-space:nowrap}#xb-ri em{font-style:normal;color:#ffd25e;overflow:hidden;text-overflow:ellipsis}#xb-ri .f{background:#1f6a3e}
+#xb-rs{display:grid;gap:8px}#xb-rs:empty{display:none}#xb .tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;font-size:19px;line-height:1}#xb .tr img{width:64px;height:70px;margin:0 auto 4px}#xb .tr div:only-child{grid-column:1/4}#xb .tr div:only-child img{width:96px;height:105px}
+#xb ol{margin:0;padding:0;list-style:none;display:grid;gap:3px}#xb ol li{grid-template-columns:22px minmax(0,1fr) auto;background:#1b2150;padding:3px 9px;font-size:21px}#xb ol li.y{outline:2px solid #ffd25e}#xb ol span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#xb ol i{font-style:normal;color:#b9c1ea}#xb ol b{color:#ffd25e}
+#xb-e{position:absolute;inset:0;z-index:5;display:grid;place-items:safe center;padding:12px;background:#070a1fb0;overflow:auto}
 @media(orientation:landscape) and (min-width:560px){#xb-b.p{--s:min(100dvh - 82px,56vw);grid-template:minmax(0,1fr) auto auto/minmax(0,1fr) auto}#xb-g{grid-area:1/2/4/3;margin:10px 12px;align-self:center}#xb-h{height:auto;max-height:134px;flex-wrap:wrap;overflow:auto;align-content:flex-start}}
-@media(max-height:480px){#xb .box{padding:10px 14px;gap:8px;width:min(700px,100%)}#xb li{font-size:18px;line-height:1}#xb ul{gap:4px}#xb p{font-size:19px;line-height:1.05}#xb-h{max-height:50px!important}#xb .col.r3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-height:480px){#xb .tr img{width:40px;height:44px}#xb .tr{font-size:17px}#xb ol li{font-size:18px;padding:1px 8px}#xb .box{padding:10px 14px;gap:8px;width:min(700px,100%)}#xb li{font-size:18px;line-height:1}#xb ul{gap:4px}#xb p{font-size:19px;line-height:1.05}#xb-h{max-height:50px!important}#xb .col.r3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:360px){#xb li{font-size:18px;line-height:1}#xb p{font-size:20px;line-height:1.05}#xb-b.p{--s:min(100vw - 14px,100dvh - 252px)}}
 @media(max-width:360px) and (max-height:640px){#xb .box{padding:8px 12px;gap:6px}#xb ul{gap:4px}#xb li{font-size:17px;grid-template-columns:28px minmax(0,1fr)}#xb li img{width:28px;height:28px}#xb p{font-size:18px}#xb .col{gap:7px}}
 @media(prefers-reduced-motion:reduce){#xb *{animation:none!important}}`;
 const btn = (a, t, g) => `<button type="button" data-a="${a}"${g ? ' class="g"' : ''}>${esc(t)}</button>`;
 function page(v, html) { view = v; const b = $('b'); b.className = v == 'play' ? 'p' : ''; b.innerHTML = html; b.scrollTop = 0; if (v != 'play') { cv = null; const f = b.querySelector('input,button'); if (f) f.focus({ preventScroll: true }); } }
-function home(err) { stop(); const l = L(), ic = [ITEMS[3].url, CATS[2].sit, TOKEN]; page('home', `<div class="box"><p>${esc(l.story)}</p><ul>${l.how.map((h, i) => `<li><img alt="" src="${ic[i]}"><span>${esc(h)}</span></li>`).join('')}</ul>${err ? `<p class="err" role="alert">${esc(err)}</p>` : ''}<div class="col r3">${btn('make', l.make)}${btn('join', l.join, 1)}${btn('solo', l.solo, 1)}</div></div>`); }
-function make(err) { const l = L(); page('make', `<div class="box"><h2>${esc(l.when)}</h2><div class="col r3">${[2, 5, 15].map(n => btn('in' + n, fill(l.mins, { n }))).join('')}</div><form class="col"><label for="xb-d">${esc(l.pick)}</label><input id="xb-d" type="datetime-local">${err ? `<p class="err" role="alert">${esc(err)}</p>` : ''}<div class="row"><button>${esc(l.create)}</button>${btn('home', l.back, 1)}</div></form></div>`); $('b').querySelector('button').focus({ preventScroll: true }); }
+function home(err) { stop(); const l = L(), ic = [ITEMS[3].url, CATS[2].sit, TOKEN]; page('home', `<div class="box"><p>${esc(l.story)}</p><ul>${l.how.map((h, i) => `<li><img alt="" src="${ic[i]}"><span>${esc(h)}</span></li>`).join('')}</ul>${err ? `<p class="err" role="alert">${esc(err)}</p>` : ''}<div class="col r3">${btn('make', l.make)}${btn('join', l.join, 1)}${btn('solo', l.solo, 1)}${btn('records', l.records, 1)}</div></div>`); }
+function make(err) { const l = L(); page('make', `<div class="box"><p>${esc(l.nowT)}</p>${btn('now', l.now)}<form class="col"><label for="xb-d">${esc(l.later)}</label><input id="xb-d" type="datetime-local">${err ? `<p class="err" role="alert">${esc(err)}</p>` : ''}<div class="row"><button class="g">${esc(l.create)}</button>${btn('home', l.back, 1)}</div></form></div>`); $('b').querySelector('button').focus({ preventScroll: true }); }
 function join(err, val = '') { const l = L(); page('join', `<div class="box"><form class="col"><label for="xb-c">${esc(l.code)}</label><input id="xb-c" class="c" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-DEFG" value="${esc(val)}">${err ? `<p class="err" role="alert">${esc(err)}</p>` : ''}<div class="row"><button>${esc(l.enter)}</button>${btn('home', l.back, 1)}</div></form></div>`); }
 function create(start) { const s = new Uint8Array(1); crypto.getRandomValues(s); enter(encode(start, s[0])); }
 const roundAt = t => Math.max(0, Math.min(ROUNDS, Math.ceil((t - room.start - LENGTH) / GAP)));
 function enter(code) {
-  const r = decode(code); if (!r) return join(L().bad, code); room = r; if (roundAt(now()) >= ROUNDS) { room = null; return join(L().over, code); }
-  const old = load(); room.id = old.code == r.code ? old.id : Math.floor(Math.random() * 2 ** 31); room.saved = old.code == r.code ? old : null; sync(); begin(roundAt(now()));
+  const r = decode(code); if (!r) return join(L().bad, code); room = r; const was = load(); if (was.code == r.code && was.rev) { r.start = was.start; r.rev = was.rev; } if (roundAt(now()) >= ROUNDS) { room = null; return join(L().over, code); }
+  const old = load(); room.id = old.code == r.code ? old.id : Math.floor(Math.random() * 2 ** 31); room.saved = old.code == r.code ? old : null; sync(); begin(roundAt(now())); connect();
 }
-function begin(k) { const s = room.saved && room.saved.k == k ? room.saved : {}; game = { k, t0: room.start + k * GAP, plan: plan(room.seed, k), card: deal(room.seed, k, room.id), marks: new Set(s.marks || []), line: s.line || null, full: s.full || null, drawn: 0, cat: null, lock: 0, done: !!s.full, party: !!s.full }; clearInterval(loop); if (now() < game.t0) lobby(); else play(); loop = setInterval(tick, 100); tick(); }
-const keep = () => { if (room && !room.solo) { room.saved = { code: room.code, id: room.id, k: game.k, marks: [...game.marks], line: game.line, full: game.full }; save(room.saved); } };
+function begin(k) { P().shut(); if (game) award(true); const s = room.saved && room.saved.k == k ? room.saved : {}; game = { k, t0: room.start + k * GAP, plan: plan(room.seed, k), card: deal(room.seed, k, room.id), marks: new Set(s.marks || []), line: s.line || null, full: s.full || null, drawn: 0, cat: null, lock: 0, done: !!s.full, party: !!s.full, shooed: s.shooed || 0, got: s.got || {} }; clearInterval(loop); if (now() < game.t0) lobby(); else play(); loop = setInterval(tick, 100); tick(); }
+const keep = () => { if (room && !room.solo) { room.saved = { code: room.code, id: room.id, k: game.k, marks: [...game.marks], line: game.line, full: game.full, shooed: game.shooed, got: game.got, start: room.start, rev: room.rev || 0 }; save(room.saved); } };
 function lobby() {
   const l = L(), d = new Date(game.t0 - skew), day = d.toDateString() != new Date().toDateString(), when = d.toLocaleString(opts.lang == 'en' ? 'en-US' : 'es-AR', { hour: 'numeric', minute: '2-digit', hour12: opts.lang == 'en', ...(day ? { weekday: 'long', day: 'numeric', month: 'long' } : {}) });
   if (room.solo) { return play(); }
-  page('lobby', `<div class="box"><p style="text-align:center">${esc(l.code)}</p><div class="code">${room.code}</div><p style="text-align:center" class="dim">${esc(game.k ? l.next : l.wait)}</p><div class="big" id="xb-t">0:00</div><p style="text-align:center">${esc(fill(l.starts, { d: when }))}</p><p class="dim" style="text-align:center">${esc(l.yours)}</p><div class="row">${btn('share', l.share)}${btn('home', l.exit, 1)}</div><p class="dim" id="xb-n" role="status"></p></div>`);
+  page('lobby', `<div class="box"><p style="text-align:center">${esc(l.code)}</p><div class="code">${room.code}</div><div id="xb-who" aria-live="polite"></div><button type="button" data-a="go" id="xb-go" hidden>${esc(l.go)}</button><p style="text-align:center" class="dim"><span id="xb-au"></span> <b id="xb-t">0:00</b> · ${esc(when)}</p><p class="dim" style="text-align:center">${esc(l.priv)}</p><div class="row">${btn('share', l.share)}${btn('home', l.exit, 1)}</div><p class="dim" id="xb-n" role="status"></p></div>`); paint();
 }
 const cell = (c, i) => { const it = ITEMS[c], m = game.marks.has(i), k = game.cat && game.cat.i == i ? game.cat : null; return [(m ? 'm' : '') + (game.lit && game.lit.includes(i) ? ' l' : '') + (k ? ' c' : ''), it[opts.lang == 'en' ? 'en' : 'es'] + (m ? ' ✓' : ''), k]; };
 function play() {
-  page('play', `<div id="xb-s"><canvas id="xb-cv" width="200" height="96" role="img" aria-label=""></canvas></div><div id="xb-say" role="status"></div><div id="xb-h"></div><div id="xb-g" style="--t:url(${TOKEN})">${game.card.map((c, i) => `<button type="button" data-i="${i}"><img alt="" src="${ITEMS[c].url}"></button>`).join('')}</div><div id="xb-e" hidden></div>`);
-  $('cv').setAttribute('aria-label', L().title); game.said = ''; parts = []; sizeScene(); ro.disconnect(); ro.observe($('s')); game.shown = -1; game.drawn = 0; bump(true); cells(); $('g').querySelector('button').focus({ preventScroll: true }); if (game.done) ending();
+  page('play', `<div id="xb-s"><canvas id="xb-cv" width="200" height="96" role="img" aria-label=""></canvas><div id="xb-ri"></div></div><div id="xb-say" role="status"></div><div id="xb-h"></div><div id="xb-g" style="--t:url(${TOKEN})">${game.card.map((c, i) => `<button type="button" data-i="${i}"><img alt="" src="${ITEMS[c].url}"></button>`).join('')}</div><div id="xb-e" hidden></div>`);
+  $('cv').setAttribute('aria-label', L().title); game.said = ''; parts = []; sizeScene(); ro.disconnect(); ro.observe($('s')); game.shown = -1; game.drawn = 0; bump(true); cells(); $('g').querySelector('button').focus({ preventScroll: true }); if (game.done) ending(); paint(); if (net) net.tell();
 }
 function cells() { if (view != 'play') return; $('g').querySelectorAll('button').forEach((b, i) => { const [cl, lab, k] = cell(game.card[i], i); b.className = cl.trim(); b.setAttribute('aria-label', lab + (k ? ' · ' + L().cat : '')); b.setAttribute('aria-pressed', game.marks.has(i)); let g = b.querySelector('.k'); if (k && !g) { g = new Image(); g.className = 'k'; g.alt = ''; g.src = CATS[k.v].sit; b.append(g); } else if (!k && g) g.remove(); }); left(); }
 function left() { const n = 16 - game.marks.size, m = root && $('mid'); if (m) m.textContent = view == 'play' ? (n == 1 ? L().left1 : n ? fill(L().left, { n }) : '') : ''; }
@@ -240,11 +326,11 @@ function bump(first) {
   h.innerHTML = n ? game.plan.order.slice(0, n).reverse().map(i => `<img alt="${esc(ITEMS[i][opts.lang == 'en' ? 'en' : 'es'])}" src="${ITEMS[i].url}">`).join('') : `<span>${esc(l.none)}</span>`; h.scrollLeft = 0;
   if (n && !jump) SFX.draw(); if (game.cat && n > game.cat.at) steal();
 }
-function steal() { const c = game.cat; game.cat = null; if (game.marks.delete(c.i)) { SFX.stole(); say(L().stole, 'w', 2200); keep(); } cells(); }
+function steal() { const c = game.cat; game.cat = null; if (game.marks.delete(c.i)) { SFX.stole(); say(L().stole, 'w', 2200); keep(); if (net) net.tell(); } cells(); }
 function tick() {
   if (!root || !game) return; const t = now(), e = t - game.t0, l = L();
   if (view == 'lobby') { $('t').textContent = count(-e); if (e >= 0) play(); return; }
-  if (view != 'play') return;
+  if (view != 'play') return; award();
   if (e < 0) { const s = Math.ceil(-e / 1000); say(`${game.k ? l.next : l.wait} ${count(-e)}`); if (s <= 3 && s != game.beep) { game.beep = s; SFX.tick(); } return; }
   bump(); const n = game.drawn, it = n ? ITEMS[game.plan.order[n - 1]] : null; if (game.done) { say(game.full ? l.win.replace('{name}', '') : l.end, 'ok'); $('h').hidden = true; } else say(it ? `¡${it.es}!`.replace(/^.*$/, m => opts.lang == 'en' ? it.en + '!' : m) : l.ready);
   /* los gatos llegan en los mismos momentos para todos; la casilla depende de cada cartón */
@@ -255,34 +341,34 @@ function tick() {
 }
 function tap(i) {
   const l = L(), t = now(), b = $('g').children[i], e = t - game.t0; if (e < 0 || game.full) return;
-  if (game.cat && game.cat.i == i) { const c = game.cat, k = b.querySelector('.k'); if (--c.hp > 0) { k.src = CATS[c.v].mad; k.classList.remove('h'); void k.offsetWidth; k.classList.add('h'); SFX.wrong(); say(l.grr, 'w', 900); return; } game.cat = null; b.classList.remove('hot'); SFX.shoo(); say(l.shoo[Math.random() * 3 | 0], 'ok', 900); cells(); return; }
+  if (game.cat && game.cat.i == i) { const c = game.cat, k = b.querySelector('.k'); if (--c.hp > 0) { k.src = CATS[c.v].mad; k.classList.remove('h'); void k.offsetWidth; k.classList.add('h'); SFX.wrong(); say(l.grr, 'w', 900); return; } game.cat = null; game.shooed++; keep(); if (net) net.tell(); b.classList.remove('hot'); SFX.shoo(); say(l.shoo[Math.random() * 3 | 0], 'ok', 900); cells(); return; }
   if (game.marks.has(i)) return; const at = game.plan.order.indexOf(game.card[i]);
   if (at < 0 || at >= game.drawn) { if (t < game.lock) return; game.lock = t + 700; b.classList.remove('x'); void b.offsetWidth; b.classList.add('x'); SFX.wrong(); say(l.wrong, 'w', 1100); return; }
   game.marks.add(i); SFX.mark();
   if (!game.line) { const q = LINES.find(q => q.every(j => game.marks.has(j) && !(game.cat && game.cat.i == j))); if (q) { game.line = { t: e, n: game.drawn }; game.lit = q; SFX.line(); say(l.line + ' ' + l.lineT, 'ok', 2600); const G = game; setTimeout(() => { if (root && game == G) { game.lit = null; cells(); } }, 2600); } }
   if (game.marks.size == 16) { game.full = { t: e, n: game.drawn }; game.cat = null; game.done = true; game.party = true; $('h').hidden = true; SFX.win(); const G = game; setTimeout(() => { if (root && game == G && view == 'play') ending(); }, 900); }
-  keep(); cells();
+  if (game.full && !game.rec) { game.rec = P().add('bingo', opts.name, game.full.t); if (net) net.recs(); }
+  keep(); cells(); if (net) net.tell();
 }
 function ending() {
   const l = L(), f = game.full, nm = opts.name ? ', ' + opts.name : '', el0 = $('e'), last = !room.solo && game.k + 1 >= ROUNDS;
-  el0.innerHTML = `<div class="box"><h2>${esc(f ? fill(l.win, { name: nm }) : l.end)}</h2><p>${esc(f ? fill(l.winT, { n: f.n, t: exact(f.t) }) : fill(l.endT, { n: 16 - game.marks.size }))}</p>${f && !room.solo ? `<p class="dim">${esc(l.cmp)}</p>` : ''}${last ? `<p>${esc(l.last)}</p>` : ''}<p id="xb-n2"></p><div class="row">${room.solo ? btn('solo', l.again) : f ? btn('result', l.res) : ''}${btn('home', l.exit, 1)}</div><p class="dim" id="xb-n" role="status"></p></div>`;
-  el0.hidden = false; el0.querySelector('button').focus({ preventScroll: true });
+  el0.innerHTML = `<div class="box"><h2>${esc(f ? fill(l.win, { name: nm }) : l.end)}</h2><p>${esc(f ? fill(l.winT, { n: f.n, t: exact(f.t) }) : fill(l.endT, { n: 16 - game.marks.size }))}</p><div id="xb-rs"></div>${last ? `<p>${esc(l.last)}</p>` : ''}<p id="xb-n2"></p><div class="row">${room.solo ? btn('solo', l.again) : `<button type="button" data-a="more" id="xb-mo" hidden>${esc(l.more)}</button>`}${btn('pic', l.pic, !!room.solo)}${btn('records', l.records, 1)}${btn('home', l.exit, 1)}</div><p class="dim" id="xb-n" role="status"></p></div>`;
+  el0.hidden = false; paint(); el0.querySelector('button:not([hidden]):not(:disabled)').focus({ preventScroll: true });
 }
 function solo() { room = { solo: true, code: '', start: now() + 3500, seed: Math.floor(Math.random() * 2 ** 31), id: Math.floor(Math.random() * 2 ** 31) }; begin(0); }
-function stop() { clearInterval(loop); loop = 0; game = null; room = null; noteT = 0; if (root) $('mid').textContent = ''; }
+function stop() { if (game && room && !room.solo) award(true); hangup(); clearInterval(loop); loop = 0; game = null; room = null; noteT = 0; if (root) $('mid').textContent = ''; }
 async function copy(text) {
   const n = $('n'), l = L(), v = view; let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { const a = document.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; root.append(a); a.select(); try { ok = document.execCommand('copy'); } catch (_) {} a.remove(); }
   if (!root || view != v || !n.isConnected) return; if (ok) n.textContent = l.copied; else { n.innerHTML = `<label>${esc(l.manual)}<textarea readonly></textarea></label>`; const a = n.querySelector('textarea'); a.value = text; a.focus(); a.select(); }
 }
 function act(a) {
   const l = L(); if (a == 'home') return home(); if (a == 'make') return make(); if (a == 'join') return join(); if (a == 'solo') return solo();
-  if (a.startsWith('in')) return create(Math.ceil((now() + a.slice(2) * 6e4 - 2e4) / 6e4) * 6e4);
+  if (a == 'now') return create(Math.ceil((now() + 6e5) / 6e4) * 6e4); if (a == 'go' || a == 'more') return startNow(); if (a == 'pic') return shareCard(); if (a == 'records') return P().board({ lang: opts.lang, game: 'bingo', name: opts.name });
   if (a == 'share') return copy(fill(l.invite, { c: room.code }) + (opts.link ? ' ' + opts.link : ''));
-  if (a == 'result') return copy(fill(l.resT, { name: opts.name ? opts.name + ': ' : '', n: game.full.n, t: exact(game.full.t), c: room.code, r: game.k + 1 }) + (game.line ? fill(l.resL, { t: exact(game.line.t) }) : ''));
 }
 /* corrige relojes muy desajustados con la hora que informa el propio servidor de la página */
 let synced = false;
-async function sync() { if (synced || !/^https?:$/.test(location.protocol)) return; synced = true; try { const a = Date.now(), r = await fetch(location.pathname + '?t=' + a, { method: 'HEAD', cache: 'no-store' }), b = Date.now(), d = Date.parse(r.headers.get('date')); if (!d || +r.headers.get('age') || b - a > 3000) return; const s = d + 500 - (a + b) / 2; if (Math.abs(s) > 2500) skew = s; } catch (e) {} }
+async function sync() { if (synced || !/^https?:$/.test(location.protocol)) return; synced = true; try { const a = Date.now(), r = await fetch(location.pathname + '?t=' + a, { method: 'HEAD', cache: 'no-store' }), b = Date.now(), d = Date.parse(r.headers.get('date')); if (!d || +r.headers.get('age') || b - a > 3000) return; const s = d + 500 - (a + b) / 2; if (Math.abs(s) > 2500 && !(net && net.role == 'guest')) skew = s; } catch (e) {} }
 
 /* ---------- abrir y cerrar ---------- */
 function labels() { const l = L(); root.setAttribute('aria-label', l.title); $('ti').textContent = l.title; $('x').setAttribute('aria-label', l.close); $('snd').setAttribute('aria-label', l.sound); }
@@ -301,7 +387,8 @@ function open(o = {}) {
   root.addEventListener('keydown', e => { e.stopPropagation(); audio(); if (e.key == 'Escape') return close(); const b = e.target.closest('#xb-g button'), d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[e.key]; if (b && d) { e.preventDefault(); const n = +b.dataset.i + d; if (n >= 0 && n < 16) $('g').children[n].focus(); } }); root.addEventListener('keyup', e => e.stopPropagation());
   raf = requestAnimationFrame(scene); audio(); player = setInterval(music, 250); if (opts.code) enter(opts.code); else home();
 }
-function close(quiet) { if (!root) return; stop(); cancelAnimationFrame(raf); clearInterval(player); ro.disconnect(); root.remove(); root = null; music(); cv = null; view = ''; inerted.forEach(e => e.inert = false); if (prev && prev.focus) prev.focus({ preventScroll: true }); if (quiet !== true && opts.onClose) opts.onClose(); }
-function setLang(l) { opts.lang = l; if (!root) return; labels(); if (view == 'home') home(); else if (view == 'make') make(); else if (view == 'join') join('', $('c').value); else if (view == 'lobby') { lobby(); tick(); } else if (view == 'play') { const d = !$('e').hidden; game.drawn = -1; bump(true); cells(); if (d) ending(); } }
-window.XmasBingo = { open, close, setLang, title: l => (TXT[l] || TXT.es).title, items: ITEMS, encode, decode, plan, deal, TIMES, LENGTH, GAP, ROUNDS, SONGS, get state() { return { view, room, game }; } };
+function close(quiet) { if (!root) return; P().shut(); stop(); cancelAnimationFrame(raf); clearInterval(player); ro.disconnect(); root.remove(); root = null; music(); cv = null; view = ''; inerted.forEach(e => e.inert = false); if (prev && prev.focus) prev.focus({ preventScroll: true }); if (quiet !== true && opts.onClose) opts.onClose(); }
+function setLang(l) { opts.lang = l; if (!root) return; labels(); if (view == 'home') home(); else if (view == 'make') make(); else if (view == 'join') join('', $('c').value); else if (view == 'lobby') { lobby(); tick(); } else if (view == 'play') { const d = !$('e').hidden; game.drawn = -1; bump(true); cells(); if (d) ending(); $('ri')._h = null; paint(); } }
+addEventListener('pagehide', hangup); addEventListener('pageshow', e => { if (e.persisted && root && room && !room.solo) connect(); });
+window.XmasBingo = { open, close, setLang, title: l => (TXT[l] || TXT.es).title, items: ITEMS, encode, decode, plan, deal, TIMES, LENGTH, GAP, ROUNDS, SONGS, get state() { return { view, room, game, net }; } };
 })();
