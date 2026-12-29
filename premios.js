@@ -52,6 +52,8 @@ function base(m) {
   R(21, 58, 22, 7, M[3]); R(22, 59, 20, 5, M[1]); R(22, 59, 20, 1, M[0]); for (const [x, y, w] of [[31, 59, 2], [29, 61, 6], [30, 62, 4], [30, 63, 1], [33, 63, 1], [31, 60, 2]]) R(x, y, w, 1, M[4]);
 }
 const ray = c => { for (let k = 0; k < 12; k++) { const t = k / 12 * Math.PI * 2; for (let r = 27; r < 31; r++) if ((k + r) % 2) R(32 + Math.cos(t) * r, 25 + Math.sin(t) * r * .82, 1, 1, c); } };
+/* alfajor de chocolate mordido, según la imagen elegida para el trofeo */
+const ALF_PAL = 'fef7e8,faeec7,f9cd88,facc7d,f9b41a,f5920d,db8008,b07248,a24c0a,944509,774630,813503,712d03,6d2a01,5a2002,3b0d01,370d01,370d00,340d00,390b01,360c01,340c04,310c03,310a00,2c0803'.split(','), ALFAJOR = '...................xxssvuur/................ruuuuuurtpptpttt/...........trpptquuunniiiiiiiiiiiitp/.........rpqqrrrvmmmuqussmiiihhhhhiiop/.......prrrnnuummmmiiiiihhhinnjiiiiiiny/......nqrrrrummmsssvviiiiihhhhiniihhhhhp/.....ntrnnrrsqqrjjmmmrsviiiiihhiimnniiihn/....ntnnsqqqsrrrqqqsiimmutriiihhhhhiihhiho/...mrqrvrqqsrjjusuussqqiiinssiiiihhhhjjhiho/...mrqsnmuqmmssvjjmmnuqssuuiiiinnnnlihhihjnt/..mvunnrrqrutsuunnnujjnvuniiihhhhiiiiiimnnnv/..muqqsjjqqrjjjsttttuviiiiinuriiiiiiihhiiinnw/.mrqqusuuqqmmniiiiiiisvqtpniiiiiihhinniihijms/.mrrkkkkkkovvssmmmnvjjjuqiihinrrnihhhiiimnnms/mrqvsxssvkkkkknsssmnmnjjjvqqhhhiiiiiiihiiimmus/mrsfcfceesuxuskkkkrmnuusuurrsmiihhinnniihijmur/mrgcgcfcececgguutkkkkumiiiihhmmjjhhiiinnnnmmur/mvdgccegcfcecgcdesvwkkkusssvjjmnurjjiiiiimmqto/.mtvegcfccfedcefcceguukkkuuruviinmmmnniinmmquo/.mtabaegeeeccgccefccegsutkknvnvijjjjmmmnmnwqvo/.mtabaabaaaegegcfcgcfecegsvkkvsssssuniimnrqqo/mrtbbababbaabaaeefcecefccegxskkuummjjrqusqqvo/mvtaabaaaaaabaaabaegccgfgfcffwkkvrqqqrqqqqqoo/msgcffaabbbbaaabbaaaegcegcfcegukksqqqrqqqqqoo/mgdfcfgedgaabbbaaabaaaeecegecccvkkqqqqqqqroovo/mcgcfcedeeggeababbabbaaacgecgceevkqqqqqqsooqro/.kugcfeecgceccegaaaababaabaeeeccfukqrqquoovqum/..ksecdegcfcdggefeeabaabbbaaegcefukurvooosqqom/...nqqggfecfceeccfdgebababaabaeefwkoooousqrsm/......sruggcgcecfcedcfcbaaabaaaaukoooqqqqqsom/.........rrrsffecfecgcgefbababbavkuuurqqqsom/.............qrseedecdcfcfeaaabaaukrqqqqroou/................ttteegccfecfeaaaaukqqqqqooo/...................utvfgcceefefabtkquvoooou/......................uxfgdfcfdeftkoooooom/........................uugefefectkvoooom/..........................rscecefskooomm/............................tvfeukooom/..............................ttukom'.split('/');
 const TROPHY = {
   w: outline(on(canvas(64, 70), () => {
     base('w');
@@ -72,14 +74,7 @@ const TROPHY = {
     for (let i = -16; i <= 16; i++) { const y = 32 + Math.abs(((i + 18) % 8) - 4), c = i > 8 ? M[3] : '#ffd84e'; R(32 + i, y - 3, 1, 1, c); R(32 + i, y + 2, 1, 1, i > 8 ? M[4] : '#c98a2a'); } R(17, 38, 30, 1, M[3]); R(17, 27, 30, 1, M[0]);
     el(32, 18, 14, 5.4, M[3]); el(32, 17, 14, 5, (a, b) => a < -.3 ? M[0] : a > .4 ? M[2] : M[1]); el(32, 17, 11, 3.4, (a, b, x, y) => hash(x, y) > .7 ? '#b4e060' : hash(x, y) < .3 ? '#3f7a2a' : '#6aa63a'); R(20, 23, 2, 8, '#ffffff'); R(20, 32, 1, 3, '#ffffff');
   })),
-  a: outline(on(canvas(64, 70), () => {
-    base('a');
-    /* alfajor: dos tapas, dulce de leche y coco en el borde */
-    const tapa = (y, h) => { for (let j = 0; j < h; j++) for (let x = 9; x < 55; x++) { const e = Math.abs(x - 32) / 23, k = j == 0 || j == h - 1 ? .93 : 1; if (e > k) continue; const n = hash(x >> 1, y + j); R(x, y + j, 1, 1, j == h - 1 ? '#8a5426' : e > .82 && x > 32 ? '#a8692e' : n > .84 ? '#c98a4a' : x < 24 ? '#f0c484' : '#dda662'); } };
-    tapa(36, 10); for (let x = 8; x < 56; x++) for (let j = 0; j < 8; j++) { const n = hash(x, j + 9); R(x, 29 + j, 1, 1, n > .72 ? '#ffffff' : n > .6 ? '#e8dcc8' : j == 0 ? '#d8893a' : x > 44 ? '#8a4618' : '#b4622a'); } for (const [x, h] of [[15, 5], [27, 7], [40, 4], [47, 6]]) { R(x, 36, 3, h, '#b4622a'); R(x, 36, 1, h - 1, '#e09a50'); }
-    tapa(20, 9); el(32, 19, 22.6, 7.6, (a, b, x, y) => { const v = a * .6 + b * .7, n = hash(x >> 1, y); return a * a + b * b > .88 ? '#c08844' : n > .87 ? '#ffffff' : v < -.4 ? '#fbdca4' : v > .45 ? '#d09650' : '#ecc07e'; });
-    /* un gatito marcado en la tapa */ const c = '#8a5426'; el(32, 20, 6, 3.4, c); R(27, 15, 2, 3, c); R(28, 14, 1, 2, c); R(36, 15, 2, 3, c); R(36, 14, 1, 2, c); R(29, 19, 2, 1, '#fbdca4'); R(34, 19, 2, 1, '#fbdca4'); R(32, 21, 1, 1, '#fbdca4');
-  }))
+  a: outline(on(canvas(64, 70), () => { base('a'); ALFAJOR.forEach((r, y) => [...r].forEach((c, x) => { if (c != '.') R(9 + x, 9 + y, 1, 1, '#' + ALF_PAL[c.charCodeAt(0) - 97]); })); }))
 };
 const trophyUrl = {}, tUrl = k => trophyUrl[k] || (trophyUrl[k] = TROPHY[k].toDataURL());
 
