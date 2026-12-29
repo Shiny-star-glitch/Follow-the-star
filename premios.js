@@ -57,15 +57,22 @@ const ALF_PAL = 'fef7e8,faeec7,f9cd88,facc7d,f9b41a,f5920d,db8008,b07248,a24c0a,
 const TROPHY = {
   w: outline(on(canvas(64, 70), () => {
     base('w');
-    /* empanada horneada: media luna con el repulgue arriba, dorada y con manchitas del horno */
-    const cx = 32, by = 44, rx = 25, ry = 29;
-    for (let y = by - ry; y <= by; y++) for (let x = cx - rx; x <= cx + rx; x++) {
-      const a = (x - cx) / rx, b = (y - by) / ry, d = Math.hypot(a, b); if (d > .86) continue; const v = a * .5 + (b + .5) * 1.1 + (hash(x >> 1, y >> 1) - .5) * .28 + ((x + y) % 2 ? .05 : -.05), z = hash(x >> 1, (y >> 1) + 40);
-      R(x, y, 1, 1, by - y < 2 ? '#8a4a1a' : z > .93 && d < .75 ? '#a85c20' : v < -.5 ? '#ffeaa8' : v < -.22 ? '#ffd27a' : v < .12 ? '#f2b04e' : v < .42 ? '#dc9034' : '#b86c22');
+    /* empanada horneada: media luna ancha, repulgue de gajos gruesos, brillo en diagonal y base bien tostada */
+    const cx = 32, by = 45, rx = 25, ry = 25, N = 13, C = ['#fff0b0', '#ffd672', '#fcb84a', '#f09a34', '#dc7a26', '#b9541c', '#8e3a16'];
+    for (let y = by - ry; y <= by + 1; y++) for (let x = cx - rx; x <= cx + rx; x++) {
+      const a = (x - cx) / rx, b = (y - by) / ry; if (Math.hypot(a, Math.min(0, b)) > .97 || y > by && Math.abs(a) > .72) continue;
+      const g = Math.hypot(a + .1, (y - by - 5) / 27), sh = Math.abs(g - .74) < .055 && a > -.72 && a < .12, h = by - y - 6 * a * a, k = h < 2.5 ? 6 : h < 6 ? 5 : h < 9 ? 4 : a > .55 ? 4 : a > .2 || h < 13 ? 3 : 2, n = hash(x, y + 9), e = (x + y) % 2;
+      R(x, y, 1, 1, C[sh ? (a > -.5 && a < -.1 ? 0 : 1) : Math.max(1, Math.min(6, k + (n > .84 && e ? 1 : n < .12 ? -1 : 0)))]);
     }
-    for (let k = 0; k <= 15; k++) { const t = Math.PI + k / 15 * Math.PI, x = cx + Math.cos(t) * rx * .93, y = by + Math.sin(t) * ry * .93; el(x, y, 3.3, 3.3, (a, b) => { const v = a * .7 + b * .8; return v < -.45 ? '#ffe6a0' : v < .15 ? '#eeb050' : v < .6 ? '#cc7e2c' : '#8f4e1a'; }); }
-    for (let k = 0; k < 15; k++) { const t = Math.PI + (k + .5) / 15 * Math.PI; line([[cx + Math.cos(t) * rx * .98, by + Math.sin(t) * ry * .98], [cx + Math.cos(t) * rx * .8, by + Math.sin(t) * ry * .8]], 1, '#94521c'); }
-    for (const [x, y] of [[22, 30], [23, 29], [24, 29], [21, 31], [21, 32]]) R(x, y, 1, 1, '#fff8dc'); for (const [x, y] of [[29, 31], [35, 34], [41, 32]]) { R(x, y, 2, 1, '#8a4a1a'); R(x + 1, y + 1, 2, 1, '#8a4a1a'); }
+    for (const [x, y] of [[27, 32], [38, 28], [43, 35], [33, 36], [22, 37], [36, 33]]) { R(x, y, 2, 1, '#b9541c'); R(x, y + 1, 1, 1, '#dc7a26'); }
+    for (let q = 0; q < N; q++) {
+      const t = Math.PI + (q + .1) / (N - .8) * Math.PI, x0 = cx + Math.cos(t) * 25, y0 = by - 1 + Math.sin(t) * 27, w = t + .42, c = Math.cos(w), z = Math.sin(w);
+      for (const [L, W, o] of [[5.6, 4.3, 1], [4.7, 3.2, 0]]) for (let y = rr(y0 - 6); y <= y0 + 6; y++) for (let x = rr(x0 - 6); x <= x0 + 6; x++) {
+        const dx = x - x0, dy = y - y0, u = (dx * c + dy * z) / L, v = (-dx * z + dy * c) / W; if (u * u + v * v > 1 || y > by + 1) continue; const l = dx * .5 + dy;
+        R(x, y, 1, 1, o ? '#7a2c12' : l < -2.2 ? C[1] : l < -.2 ? C[2] : l < 1.6 ? C[3] : l < 3 ? C[4] : C[5]);
+      }
+      R(rr(x0 - 1), rr(y0 - 2), 2, 1, C[0]);
+    }
   })),
   l: outline(on(canvas(64, 70), () => {
     const M = METAL.l; base('l');
