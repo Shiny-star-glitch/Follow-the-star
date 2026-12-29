@@ -298,8 +298,8 @@ function box() {
 /* ---------- 4: la imagen JPG con el frente y el reverso ---------- */
 async function picture() {
   try { await Promise.all([document.fonts.load('20px "Press Start 2P"'), document.fonts.load('40px "VT323"')]); } catch (e) {}
-  const t = T(), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1800; c.height = 2535; g.scale(1.5, 1.5); g.imageSmoothingEnabled = false; const B = (x, y, a, b, f) => { g.fillStyle = f; g.fillRect(x, y, a, b); };
-  B(0, 0, 1200, 1690, '#0b1440'); for (let i = 0; i < 170; i++) { const n = i % 9 ? 4 : 6; B(rr(hash(i, 71) * 300) * 4, rr(hash(i, 72) * 422) * 4, n, n, i % 9 ? '#5a6aa8' : '#fff4cc'); }
+  const t = T(), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1800; c.height = 2640; g.scale(1.5, 1.5); g.imageSmoothingEnabled = false; const B = (x, y, a, b, f) => { g.fillStyle = f; g.fillRect(x, y, a, b); };
+  B(0, 0, 1200, 1760, '#0b1440'); for (let i = 0; i < 170; i++) { const n = i % 9 ? 4 : 6; B(rr(hash(i, 71) * 300) * 4, rr(hash(i, 72) * 439) * 4, n, n, i % 9 ? '#5a6aa8' : '#fff4cc'); }
   const card = (y, h) => { B(56, y + 12, 1104, h, '#00000080'); B(44, y - 4, 1112, h + 8, '#0a0a16'); B(48, y, 1104, h, '#fbf3dd'); for (let i = 0; i < 700; i++) B(48 + rr(hash(i, y) * 275) * 4, y + rr(hash(i, y + 1) * (h / 4 - 1)) * 4, 4, 4, '#f3e6c4'); };
   const fit = (s, max, size, font) => { do g.font = `${size}px "${font}",monospace`; while (g.measureText(s).width > max && --size > 12); };
   card(44, 912); B(84, 80, 1032, 776, '#0a0a16'); g.drawImage(drawFront(document.createElement('canvas')), 88, 84, 1024, 768);
@@ -311,6 +311,7 @@ async function picture() {
   g.textAlign = 'left'; const wrap = (s, max) => { const out = []; for (const par of s.split('\n')) { let ln = ''; for (let word of par.split(/\s+/)) { while (g.measureText(word).width > max) { let n = word.length; while (n > 1 && g.measureText(word.slice(0, n)).width > max) n--; if (ln) { out.push(ln); ln = ''; } out.push(word.slice(0, n)); word = word.slice(n); } const z = ln ? ln + ' ' + word : word; if (g.measureText(z).width > max) { out.push(ln); ln = word; } else ln = z; } out.push(ln); } return out; };
   let f = 62, L; for (;;) { g.font = `${f}px "VT323",monospace`; L = wrap(st.msg.trim(), 560); if (L.length * f * .98 <= 520 || f < 22) break; f -= 2; } g.fillStyle = '#1f2f7a'; const lh = f * .98, y0 = y + 316 - (L.length - 1) * lh / 2; L.forEach((s, i) => g.fillText(s, 96, y0 + i * lh));
   [[t.to, st.to, 350], [t.from, st.from, 500]].forEach(([l, v, o]) => { g.font = '34px "VT323",monospace'; g.fillStyle = '#7a5a3a'; g.fillText(l + ':', 726, y + o); B(726, y + o + 72, 384, 4, '#a98f62'); v = v.trim(); if (v) { fit(v, 376, 56, 'VT323'); g.fillStyle = '#1f2f7a'; g.fillText(v, 730, y + o + 46); } });
+  g.textAlign = 'center'; g.font = '32px "Press Start 2P",monospace'; g.fillStyle = '#000'; g.fillText('Follow the Star 2026', 603, 1710); g.fillStyle = '#ffd25e'; g.fillText('Follow the Star 2026', 600, 1707);
   return new Promise(ok => c.toBlob(ok, 'image/jpeg', .93));
 }
 async function finish() {

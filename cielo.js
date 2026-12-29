@@ -256,13 +256,13 @@ function draw() {
 /* imagen JPG con los dos lugares: se arma en el dispositivo y no pasa por ningún servidor */
 async function picture() {
   try { await Promise.all([document.fonts.load('20px "Press Start 2P"'), document.fonts.load('40px "VT323"')]); } catch (e) {}
-  const Z = 3, G = 28, pw = CW * Z, ph = CH * Z, W = pw * 2 + G * 3 + 12, H = ph + 400, c = mk(W, H), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  const Z = 3, G = 28, pw = CW * Z, ph = CH * Z, W = pw * 2 + G * 3 + 12, H = ph + 460, c = mk(W, H), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
   g.fillStyle = '#070a1f'; g.fillRect(0, 0, W, H); for (let i = 0; i < 150; i++) { g.fillStyle = i % 9 ? '#5a6aa8' : '#fff4cc'; const n = i % 9 ? 3 : 5; g.fillRect(Math.round(hash(i, 71) * W), Math.round(hash(i, 72) * H), n, n); }
   const text = (s, x, y, size, col, max, font = '"Press Start 2P"') => { do g.font = `${size}px ${font}, monospace`; while (g.measureText(s).width > max && (size -= 1) > 9); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(s, x + 3, y + 3); g.fillStyle = col; g.fillText(s, x, y); };
   text(T().title, W / 2, 58, 36, '#ffd25e', W - 80);
   root.querySelectorAll('.w').forEach((e, i) => { const x = G + 3 + i * (pw + G + 6), y = 108, [b, k, d, p] = [...e.lastChild.children].map(q => q.textContent); g.fillStyle = '#000'; g.fillRect(x + 3, y + 3, pw + 6, ph + 246); g.fillStyle = '#f4efe2'; g.fillRect(x - 3, y - 3, pw + 6, ph + 246); g.fillStyle = '#121638'; g.fillRect(x, y + ph + 3, pw, 237); g.drawImage(e.firstChild, 0, 0, CW, CH, x, y, pw, ph);
     const m = x + pw / 2, v = y + ph; text(b, m, v + 40, 24, '#ffd25e', pw - 40); text(k, m, v + 98, 50, '#f4efe2', pw - 40); text(d, m, v + 150, 38, '#c5cdf5', pw - 40, '"VT323"'); text(p, m, v + 200, 56, '#f4efe2', pw - 40, '"VT323"'); });
-  text($('#xs-q p:last-child').textContent, W / 2, H - 24, 26, '#8f9ad0', W - 80, '"VT323"');
+  text($('#xs-q p:last-child').textContent, W / 2, H - 84, 26, '#8f9ad0', W - 80, '"VT323"'); text('Follow the Star 2026', W / 2, H - 36, 26, '#ffd25e', W - 80);
   return new Promise(ok => c.toBlob(ok, 'image/jpeg', .93));
 }
 async function save(b) {

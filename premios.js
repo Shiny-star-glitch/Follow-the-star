@@ -101,11 +101,11 @@ function backdrop(o) {
 }
 async function picture(o) {
   try { await Promise.all([document.fonts.load('20px "Press Start 2P"'), document.fonts.load('40px "VT323"')]); } catch (e) {}
-  const t = TXT[o.lang], c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1080; c.height = 1352; g.imageSmoothingEnabled = false; g.drawImage(backdrop(o), 0, 0, 1080, 1352); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const t = TXT[o.lang], c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1080; c.height = 1408; g.fillStyle = '#0a0a16'; g.fillRect(0, 0, 1080, 1408); g.imageSmoothingEnabled = false; g.drawImage(backdrop(o), 0, 0, 1080, 1352); g.textAlign = 'center'; g.textBaseline = 'middle';
   const fit = (s, y, size, max, font, col) => { do g.font = `${size}px "${font}",monospace`; while (g.measureText(s).width > max && --size > 14); g.fillStyle = '#070a1f'; g.fillText(s, 544, y + 4); g.fillStyle = col; g.fillText(s, 540, y); };
   const P = 'Press Start 2P', V = 'VT323'; fit(o.head, 172, 34, 850, P, '#ffd25e'); if (o.name) fit(o.name, 240, 72, 840, V, '#f4efe2');
   fit(o.big, o.name ? 368 : 340, 104, 840, P, '#ffffff'); fit(o.unit, o.name ? 458 : 440, 54, 840, V, '#9fe8ff'); fit(o.sub, 526, 50, 850, V, '#cfd6ff'); fit(t.me, 598, 34, 840, P, '#8dff7a');
-  const u = site(); if (u) { g.fillStyle = '#0a0a16'; fit(u, 1330, 34, 1040, V, '#f4efe2'); }
+  const u = site(); fit('Follow the Star 2026', u ? 1335 : 1356, 32, 1000, P, '#ffd25e'); if (u) fit(u, 1382, 34, 1040, V, '#f4efe2');
   return new Promise(ok => c.toBlob(ok, 'image/jpeg', .92));
 }
 
@@ -123,7 +123,7 @@ const CSS = `
 #xp li b{font:13px/1 "Press Start 2P",monospace;color:#b9c1ea}#xp li:nth-child(1) b{color:#ffd84e}#xp li:nth-child(2) b{color:#dfe7f4}#xp li:nth-child(3) b{color:#e6a064}#xp li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#xp li i{font-style:normal;display:flex;gap:9px;align-items:center;font-variant-numeric:tabular-nums}#xp li i u{text-decoration:none;display:flex;align-items:center;gap:3px}#xp li img{width:27px;height:30px}
 #xp .k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;font-size:18px;line-height:1}#xp .k img{width:64px;height:70px;margin:0 auto 4px}#xp .k small{display:block;font-size:16px;color:#b9c1ea;margin-top:2px}
 #xp input{width:100%;min-height:44px;font:24px/1 "VT323",monospace;color:#121638;background:#f4efe2;border:3px solid #3d4590;padding:4px 10px;border-radius:0;color-scheme:light}#xp form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
-#xp .p{image-rendering:auto!important;width:auto;max-width:100%;max-height:min(66dvh,640px);margin:0 auto;border:3px solid #0a0a16;aspect-ratio:1080/1352;background:#0d1440}
+#xp .p{image-rendering:auto!important;width:auto;max-width:100%;max-height:min(66dvh,640px);margin:0 auto;border:3px solid #0a0a16;aspect-ratio:1080/1408;background:#0d1440}
 @media(max-height:480px){#xp .b{padding:10px 14px;gap:8px;width:min(720px,100%)}#xp ol{min-height:0;grid-template-columns:1fr 1fr}#xp li{min-height:32px;font-size:20px;gap:6px}#xp .k img{width:46px;height:50px}#xp .s{grid-template-columns:auto minmax(0,1fr);align-items:center}#xp .s .p{grid-row:1/9;max-height:calc(100dvh - 50px)}}
 @media(max-width:360px){#xp .b{padding:10px 12px;gap:8px}#xp ol{min-height:0}#xp li{padding:2px 6px;gap:6px;font-size:21px}#xp li i{gap:6px}#xp li img{width:22px;height:24px}#xp .k small{display:none}}`;
 let box = null, under = null, back = null, blob = null, onshut = null;
